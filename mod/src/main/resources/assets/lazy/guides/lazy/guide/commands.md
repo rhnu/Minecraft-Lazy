@@ -16,6 +16,12 @@ navigation:
 
 Searches upward in your current column and moves you to the first safe position with a clear view of the sky.
 
+## Repair encapsulated-space walls
+
+`/lazy debug repair_space` requires operator permission level 2 and can only be run by a player inside an active encapsulated space.
+
+The command calculates the registered space's shell bounds, checks every wall and frame position, and restores missing or incorrect shell blocks. The interior and space metadata are left unchanged.
+
 ## Damage protection
 
 Protection commands require operator permission level 2.

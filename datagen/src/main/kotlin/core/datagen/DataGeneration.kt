@@ -581,6 +581,15 @@ internal object DataGeneration {
             add("message.lazy.rise.player_only", "This command can only be used by players")
             add("message.lazy.rise.success", "Teleported to the surface")
             add("message.lazy.rise.unavailable_in_void", "Rise cannot be used in the Void")
+            add("message.lazy.debug.repair_space.player_only", "This command can only be used by players")
+            add("message.lazy.debug.repair_space.not_in_void", "You must be in the Void dimension")
+            add("message.lazy.debug.repair_space.dimension_missing", "The Void dimension is unavailable")
+            add("message.lazy.debug.repair_space.not_in_space", "You are not inside an active encapsulated space")
+            add("message.lazy.debug.repair_space.failed", "Could not repair the encapsulated-space walls")
+            add(
+                "message.lazy.debug.repair_space.result",
+                "Space %s bounds: (%s, %s, %s)–(%s, %s, %s); checked %s shell positions and repaired %s",
+            )
             add("message.lazy.protection.damage_cap.status", "Damage cap: %s (threshold: %s)")
             add("message.lazy.protection.damage_cap.enabled", "Enabled")
             add("message.lazy.protection.damage_cap.disabled", "Disabled")
@@ -873,6 +882,15 @@ internal object DataGeneration {
             add("message.lazy.rise.player_only", "该命令只能由玩家执行")
             add("message.lazy.rise.success", "已传送到地表")
             add("message.lazy.rise.unavailable_in_void", "无法在虚空维度使用 rise")
+            add("message.lazy.debug.repair_space.player_only", "该命令只能由玩家执行")
+            add("message.lazy.debug.repair_space.not_in_void", "你必须处于虚空维度")
+            add("message.lazy.debug.repair_space.dimension_missing", "虚空维度不可用")
+            add("message.lazy.debug.repair_space.not_in_space", "你当前不在活动的封装空间内")
+            add("message.lazy.debug.repair_space.failed", "无法修补封装空间墙壁")
+            add(
+                "message.lazy.debug.repair_space.result",
+                "空间 %s 外壳范围：(%s, %s, %s)–(%s, %s, %s)；检查 %s 个墙壁坐标，修复 %s 个",
+            )
             add("message.lazy.protection.damage_cap.status", "伤害上限：%s（阈值：%s）")
             add("message.lazy.protection.damage_cap.enabled", "已开启")
             add("message.lazy.protection.damage_cap.disabled", "已关闭")

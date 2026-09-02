@@ -49,6 +49,30 @@ class EncapsulatedSpaceTest {
     }
 
     @Test
+    fun `shell iterator covers only the expected boundary coordinates`() {
+        val positions =
+            buildList {
+                EncapsulatedSpaceService.forEachShellBlock(space) { pos, _ ->
+                    add(pos.immutable())
+                }
+            }
+        val expectedCount =
+            EncapsulatedSpace.OUTER_SIZE * EncapsulatedSpace.OUTER_SIZE * EncapsulatedSpace.OUTER_SIZE -
+                EncapsulatedSpace.INNER_SIZE * EncapsulatedSpace.INNER_SIZE * EncapsulatedSpace.INNER_SIZE
+
+        assertEquals(expectedCount, positions.size)
+        assertEquals(positions.size, positions.toSet().size)
+        assertTrue(positions.all { pos -> EncapsulatedSpaceService.shellPartAt(space, pos) != EncapsulatedShellPart.AIR })
+        assertTrue(
+            positions.none { pos ->
+                pos.x in space.innerMin.x..space.innerMax.x &&
+                    pos.y in space.innerMin.y..space.innerMax.y &&
+                    pos.z in space.innerMin.z..space.innerMax.z
+            },
+        )
+    }
+
+    @Test
     fun `space and saved data snapshot survive codec round trips`() {
         assertEquals(space, EncapsulatedSpace.CODEC.jsonRoundTrip(space))
         val snapshot = EncapsulatedSpaceSnapshot(20, true, listOf(space))

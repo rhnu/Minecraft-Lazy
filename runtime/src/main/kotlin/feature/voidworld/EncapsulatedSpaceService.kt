@@ -25,6 +25,23 @@ internal sealed interface EncapsulatedSpaceResult {
     ) : EncapsulatedSpaceResult
 }
 
+internal sealed interface EncapsulatedSpaceRepairResult {
+    data class Success(
+        val space: EncapsulatedSpace,
+        val checkedBlocks: Int,
+        val repairedBlocks: Int,
+    ) : EncapsulatedSpaceRepairResult
+
+    data class Failure(
+        val translationKey: String,
+    ) : EncapsulatedSpaceRepairResult
+}
+
+private data class ShellRepairReport(
+    val checkedBlocks: Int,
+    val repairedBlocks: Int,
+)
+
 internal enum class EncapsulatedShellPart {
     AIR,
     PANEL,
@@ -40,6 +57,32 @@ internal object EncapsulatedSpaceService {
             .filter { space -> canManage(player, space) }
             .sortedByDescending(EncapsulatedSpace::allocationOrdinal)
             .toList()
+
+    fun repairWalls(player: ServerPlayer): EncapsulatedSpaceRepairResult {
+        if (player.level().dimension() != VoidWorldKeys.voidLevel) {
+            return EncapsulatedSpaceRepairResult.Failure(REPAIR_NOT_IN_VOID)
+        }
+        val level =
+            player.server.getLevel(VoidWorldKeys.voidLevel)
+                ?: return EncapsulatedSpaceRepairResult.Failure(REPAIR_DIMENSION_MISSING)
+        val space =
+            EncapsulatedSpaceState
+                .get(player.server)
+                .findContaining(player.blockPosition())
+                ?: return EncapsulatedSpaceRepairResult.Failure(REPAIR_NOT_IN_SPACE)
+
+        return try {
+            val report = withLoadedChunks(level, space) { repairWalls(level, space) }
+            EncapsulatedSpaceRepairResult.Success(
+                space = space,
+                checkedBlocks = report.checkedBlocks,
+                repairedBlocks = report.repairedBlocks,
+            )
+        } catch (exception: RuntimeException) {
+            LazyRuntime.logger.error("Failed to repair encapsulated space {}", space.id, exception)
+            EncapsulatedSpaceRepairResult.Failure(REPAIR_FAILED)
+        }
+    }
 
     fun create(player: ServerPlayer): EncapsulatedSpaceResult {
         val state = EncapsulatedSpaceState.get(player.server)
@@ -239,13 +282,43 @@ internal object EncapsulatedSpaceService {
         }
     }
 
+    internal fun forEachShellBlock(
+        space: EncapsulatedSpace,
+        action: (BlockPos, BlockState) -> Unit,
+    ) {
+        forEachBlock(space) { pos ->
+            val expected = shellStateAt(space, pos)
+            if (!expected.isAir) {
+                action(pos, expected)
+            }
+        }
+    }
+
     private fun generate(
         level: ServerLevel,
         space: EncapsulatedSpace,
     ) {
-        forEachBlock(space) { pos ->
-            level.setBlock(pos, shellStateAt(space, pos), Block.UPDATE_ALL)
+        forEachInnerBlock(space) { pos ->
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL)
         }
+        forEachShellBlock(space) { pos, expected ->
+            level.setBlock(pos, expected, Block.UPDATE_ALL)
+        }
+    }
+
+    private fun repairWalls(
+        level: ServerLevel,
+        space: EncapsulatedSpace,
+    ): ShellRepairReport {
+        var checkedBlocks = 0
+        var repairedBlocks = 0
+        forEachShellBlock(space) { pos, expected ->
+            checkedBlocks++
+            if (level.getBlockState(pos) != expected && level.setBlock(pos, expected, Block.UPDATE_ALL)) {
+                repairedBlocks++
+            }
+        }
+        return ShellRepairReport(checkedBlocks, repairedBlocks)
     }
 
     private fun clear(
@@ -268,6 +341,17 @@ internal object EncapsulatedSpaceService {
                 for (z in min.z..max.z) {
                     action(mutable.set(x, y, z))
                 }
+            }
+        }
+    }
+
+    private fun forEachInnerBlock(
+        space: EncapsulatedSpace,
+        action: (BlockPos) -> Unit,
+    ) {
+        forEachBlock(space) { pos ->
+            if (shellPartAt(space, pos) == EncapsulatedShellPart.AIR) {
+                action(pos)
             }
         }
     }
@@ -344,4 +428,8 @@ internal object EncapsulatedSpaceService {
     const val NOT_OWNER = "message.lazy.teleporter.space_not_owner"
     const val INVALID_NAME = "message.lazy.teleporter.space_invalid_name"
     const val HUB_UNSAFE = "message.lazy.teleporter.hub_unsafe"
+    const val REPAIR_NOT_IN_VOID = "message.lazy.debug.repair_space.not_in_void"
+    const val REPAIR_DIMENSION_MISSING = "message.lazy.debug.repair_space.dimension_missing"
+    const val REPAIR_NOT_IN_SPACE = "message.lazy.debug.repair_space.not_in_space"
+    const val REPAIR_FAILED = "message.lazy.debug.repair_space.failed"
 }
