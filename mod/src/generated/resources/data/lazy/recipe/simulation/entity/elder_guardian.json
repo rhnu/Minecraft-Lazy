@@ -14,5 +14,14 @@
       "id": "minecraft:wet_sponge"
     }
   ],
-  "entity": "minecraft:elder_guardian"
+  "entity": "minecraft:elder_guardian",
+  "item_outputs": [
+    {
+      "chance": 0.1,
+      "stack": {
+        "count": 1,
+        "id": "minecraft:heart_of_the_sea"
+      }
+    }
+  ]
 }

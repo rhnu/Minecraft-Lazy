@@ -11,6 +11,7 @@ import net.minecraft.tags.BlockTags
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.crafting.Ingredient
+import net.minecraft.world.item.crafting.RecipeHolder
 import net.minecraft.world.level.block.Blocks
 import net.neoforged.neoforge.network.connection.ConnectionType
 import kotlin.test.Test
@@ -26,6 +27,27 @@ class SimulationRecipeCodecTest {
         val simulation = ResolvedSimulation.EntityProfile(entityId, null, 1200)
 
         assertEquals(ResourceLocation.fromNamespaceAndPath("lazy", "entity/minecraft/cow"), simulation.id)
+    }
+
+    @Test
+    fun `entity batch keeps explicit item outputs and their ranges`() {
+        val entityId = ResourceLocation.withDefaultNamespace("ender_dragon")
+        val output = SimulationItemOutput(ItemStack(Items.DRAGON_BREATH), 0.1f, 2, 4)
+        val recipe =
+            EntitySimulationRecipe(
+                entityId,
+                itemOutputs = listOf(output),
+            )
+        val holder = RecipeHolder(ResourceLocation.fromNamespaceAndPath("lazy_test", "entity/ender_dragon"), recipe)
+        val simulation = ResolvedSimulation.EntityProfile(entityId, holder, 1200)
+
+        val batch = SimulationBatch.from(simulation, 3) as SimulationBatch.Entity
+        val decodedOutput = batch.itemOutputs.single()
+
+        assertEquals(3L, batch.remaining)
+        assertEquals(Items.DRAGON_BREATH, decodedOutput.stack.item)
+        assertEquals(0.1f, decodedOutput.chance)
+        assertEquals(2..4, decodedOutput.minRolls..decodedOutput.maxRolls)
     }
 
     @Test

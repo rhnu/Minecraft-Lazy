@@ -26,6 +26,15 @@ internal object SimulationRecipeData {
         item("sugar_cane", Items.SUGAR_CANE, output, itemOutput(Items.SUGAR_CANE))
         item("sweet_berries", Items.SWEET_BERRIES, output, itemOutput(Items.SWEET_BERRIES, min = 2, max = 3))
 
+        entity(
+            "bee",
+            output,
+            itemOutputs =
+                listOf(
+                    itemOutput(Items.HONEYCOMB, min = 1, max = 3),
+                    itemOutput(Items.HONEY_BOTTLE, chance = 0.25f),
+                ),
+        )
         entity("blaze", output, Items.BLAZE_ROD)
         entity("bogged", output, Items.BONE, Items.ARROW)
         entity("breeze", output, Items.BREEZE_ROD)
@@ -44,7 +53,19 @@ internal object SimulationRecipeData {
         entity("dolphin", output, Items.COD)
         entity("donkey", output, Items.LEATHER)
         entity("drowned", output, Items.ROTTEN_FLESH, Items.COPPER_INGOT)
-        entity("elder_guardian", output, Items.PRISMARINE_SHARD, Items.PRISMARINE_CRYSTALS, Items.WET_SPONGE)
+        entity(
+            "elder_guardian",
+            output,
+            Items.PRISMARINE_SHARD,
+            Items.PRISMARINE_CRYSTALS,
+            Items.WET_SPONGE,
+            itemOutputs = listOf(itemOutput(Items.HEART_OF_THE_SEA, chance = 0.1f)),
+        )
+        entity(
+            "ender_dragon",
+            output,
+            itemOutputs = listOf(itemOutput(Items.DRAGON_BREATH)),
+        )
         entity("enderman", output, Items.ENDER_PEARL)
         entity("evoker", output, Items.EMERALD, Items.TOTEM_OF_UNDYING)
         entity("ghast", output, Items.GHAST_TEAR, Items.GUNPOWDER)
@@ -79,7 +100,19 @@ internal object SimulationRecipeData {
         entity("strider", output, Items.STRING)
         entity("tropical_fish", output, Items.TROPICAL_FISH, Items.BONE_MEAL)
         entity("vindicator", output, Items.EMERALD)
-        entity("warden", output, Items.SCULK_CATALYST)
+        entity(
+            "warden",
+            output,
+            Items.SCULK_CATALYST,
+            itemOutputs =
+                listOf(
+                    itemOutput(Items.SCULK, chance = 0.5f),
+                    itemOutput(Items.SCULK_VEIN, chance = 0.4f),
+                    itemOutput(Items.SCULK_SENSOR, chance = 0.2f),
+                    itemOutput(Items.SCULK_SHRIEKER, chance = 0.1f),
+                    itemOutput(Items.CALIBRATED_SCULK_SENSOR, chance = 0.03f),
+                ),
+        )
         entity(
             "witch",
             output,
@@ -122,6 +155,7 @@ internal object SimulationRecipeData {
         name: String,
         output: RecipeOutput,
         vararg displayItems: Item,
+        itemOutputs: List<SimulationItemOutput> = emptyList(),
         fluidOutputs: List<SimulationFluidOutput> = emptyList(),
         displayFluids: List<FluidStack> = emptyList(),
     ) {
@@ -129,6 +163,7 @@ internal object SimulationRecipeData {
             lazyId("simulation/entity/$name"),
             EntitySimulationRecipe(
                 ResourceLocation.withDefaultNamespace(name),
+                itemOutputs = itemOutputs,
                 fluidOutputs = fluidOutputs,
                 displayItemOutputs = displayItems.map(::ItemStack),
                 displayFluidOutputs = displayFluids,

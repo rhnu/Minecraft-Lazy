@@ -1,0 +1,12 @@
+{
+  "type": "lazy:entity_simulation",
+  "entity": "minecraft:ender_dragon",
+  "item_outputs": [
+    {
+      "stack": {
+        "count": 1,
+        "id": "minecraft:dragon_breath"
+      }
+    }
+  ]
+}
