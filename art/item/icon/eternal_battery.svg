@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    shape-rendering="crispEdges">
+    <!-- Eternal battery: the energy battery silhouette with an amethyst charge core. -->
+
+    <!-- Cell body. -->
+    <path fill="#171321" d="M5 3h6v1h1v10h-1v1H5v-1H4V4h1z" />
+    <rect x="5" y="4" width="6" height="10" fill="#514264" />
+    <rect x="5" y="4" width="6" height="1" fill="#c2a5d6" />
+    <rect x="5" y="5" width="1" height="9" fill="#79638d" />
+    <rect x="10" y="5" width="1" height="9" fill="#332840" />
+    <rect x="5" y="13" width="6" height="1" fill="#281e31" />
+
+    <!-- Terminal nub, drawn over the body so the cap stays solid. -->
+    <rect x="6" y="1" width="4" height="1" fill="#171321" />
+    <rect x="5" y="2" width="6" height="2" fill="#171321" />
+    <rect x="6" y="2" width="4" height="2" fill="#514264" />
+    <rect x="6" y="2" width="4" height="1" fill="#c2a5d6" />
+
+    <!-- Display recess: shared screen treatment. -->
+    <rect x="6" y="5" width="4" height="7" fill="#2d1940" />
+    <rect x="6" y="5" width="4" height="1" fill="#754e99" />
+    <rect x="6" y="6" width="1" height="6" fill="#5b3b78" />
+    <rect x="9" y="6" width="1" height="6" fill="#1e122b" />
+
+    <!-- Eternal charge column. -->
+    <rect x="7" y="6" width="2" height="1" fill="#fff5ff" />
+    <rect x="7" y="7" width="2" height="2" fill="#e4b9ff" />
+    <rect x="7" y="9" width="2" height="2" fill="#ba76f2" />
+    <rect x="7" y="11" width="2" height="1" fill="#7c43b7" />
+
+    <!-- Family status lights. -->
+    <rect x="6" y="12" width="4" height="1" fill="#332840" />
+    <rect x="6" y="12" width="1" height="1" fill="#59d09d" />
+    <rect x="9" y="12" width="1" height="1" fill="#f0bd4f" />
+</svg>

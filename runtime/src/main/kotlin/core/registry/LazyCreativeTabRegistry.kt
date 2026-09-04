@@ -45,6 +45,7 @@ public object LazyCreativeTabRegistry : RegistryModule {
                         output.accept(ConfigurationCardRegistries.item.get())
                         output.accept(ModularConfiguratorRegistries.item.get())
                         output.accept(EnergyRegistries.batteryItem.get())
+                        output.accept(EnergyRegistries.eternalBatteryItem.get())
                         output.accept(TeleporterRegistries.item.get())
                         output.accept(SimulationRegistries.dataModelItem.get())
                         ProcessingCoreRegistries.allItems().forEach { output.accept(it.get()) }

@@ -40,6 +40,8 @@ public object DataGenExports {
 
     public fun energyBatteryItem(): Item = EnergyRegistries.batteryItem.get()
 
+    public fun eternalBatteryItem(): Item = EnergyRegistries.eternalBatteryItem.get()
+
     public fun energySourceBlock(): Block = EnergyRegistries.sourceBlock.get()
 
     public fun energySourceItem(): Item = EnergyRegistries.sourceItem.get()

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "minecraft:netherite_block"
+    },
+    "E": {
+      "item": "lazy:energy_battery"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "pattern": [
+    "SBS",
+    "BEB",
+    "SBS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "lazy:eternal_battery"
+  }
+}

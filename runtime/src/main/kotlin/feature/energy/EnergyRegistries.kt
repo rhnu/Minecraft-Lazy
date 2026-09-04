@@ -32,6 +32,19 @@ internal object EnergyRegistries : RegistryModule {
                 )
             },
         )
+    val eternalBatteryItem =
+        items.register(
+            "eternal_battery",
+            Supplier {
+                EternalBatteryItem(
+                    Item.Properties().apply {
+                        stacksTo(1)
+                        rarity(Rarity.EPIC)
+                        fireResistant()
+                    },
+                )
+            },
+        )
     val sourceItem =
         items.registerBlockItem(
             "energy_source",

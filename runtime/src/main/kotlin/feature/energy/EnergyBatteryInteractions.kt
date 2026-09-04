@@ -7,7 +7,7 @@ import rhx.lazy.core.displayActionBar
 internal object EnergyBatteryInteractions {
     fun onLeftClickBlock(event: PlayerInteractEvent.LeftClickBlock) {
         if (event.action != PlayerInteractEvent.LeftClickBlock.Action.START) return
-        if (event.itemStack.item !is EnergyBatteryItem) return
+        if (event.itemStack.item !is AbstractEnergyBatteryItem) return
 
         val face = event.face ?: return
         val storage =

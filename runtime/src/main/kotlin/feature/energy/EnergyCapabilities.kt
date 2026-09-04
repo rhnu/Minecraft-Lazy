@@ -17,6 +17,7 @@ internal object EnergyCapabilities {
             Capabilities.EnergyStorage.ITEM,
             { _, _ -> energyBatteryStorage },
             EnergyRegistries.batteryItem.get(),
+            EnergyRegistries.eternalBatteryItem.get(),
         )
         IoCapabilityRegistration.energyOutput(event, EnergyRegistries.sourceBlockEntity.get()) { it.energyStorage }
     }
