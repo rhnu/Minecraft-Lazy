@@ -18,8 +18,8 @@ The Energy Battery is a portable, infinite FE source. It transfers up to 500,000
 
 ## Use
 
-- Left-click a block that accepts FE to fill it. The action bar shows the amount transferred.
-- Sneak-right-click a block with an accessible item inventory to insert the battery into that inventory.
+- Right-click a block with an accessible item inventory to insert the battery into that inventory.
+- Sneak-right-click a block that accepts FE to fill it. The action bar shows the amount transferred.
 
 Machines and compatible tools can draw FE directly from the battery while it is in an item slot.
 

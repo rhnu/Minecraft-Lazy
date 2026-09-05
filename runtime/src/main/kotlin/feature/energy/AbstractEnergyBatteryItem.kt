@@ -19,7 +19,7 @@ internal abstract class AbstractEnergyBatteryItem(
     override fun useOn(context: UseOnContext): InteractionResult {
         val level = context.level
         val player = context.player
-        if (player == null || !player.isShiftKeyDown) {
+        if (player == null || context.isSecondaryUseActive) {
             return super.useOn(context)
         }
 

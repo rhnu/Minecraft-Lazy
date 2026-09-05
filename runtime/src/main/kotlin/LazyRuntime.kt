@@ -55,7 +55,7 @@ public object LazyRuntime {
         context.gameBus.addListener(MaterialIndexReloads::onTagsUpdated)
         context.gameBus.addListener(EventPriority.HIGH, DataModelInteractionHandler::onEntityInteract)
         context.gameBus.addListener(MachineWrench::onRightClickBlock)
-        context.gameBus.addListener(EnergyBatteryInteractions::onLeftClickBlock)
+        context.gameBus.addListener(EnergyBatteryInteractions::onRightClickBlock)
         context.gameBus.addListener(EventPriority.LOWEST, DamageCapHandler::onInvulnerabilityCheck)
         context.gameBus.addListener(EventPriority.LOWEST, DamageCapHandler::onIncomingDamage)
         logger.info("Lazy runtime initialized")
