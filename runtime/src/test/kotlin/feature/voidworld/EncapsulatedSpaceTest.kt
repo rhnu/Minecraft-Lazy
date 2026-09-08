@@ -75,8 +75,26 @@ class EncapsulatedSpaceTest {
     @Test
     fun `space and saved data snapshot survive codec round trips`() {
         assertEquals(space, EncapsulatedSpace.CODEC.jsonRoundTrip(space))
-        val snapshot = EncapsulatedSpaceSnapshot(20, true, listOf(space))
+        val snapshot = EncapsulatedSpaceSnapshot(20, true, listOf(space), listOf(space.id))
         assertEquals(snapshot, EncapsulatedSpaceSnapshot.CODEC.jsonRoundTrip(snapshot))
+        val legacySnapshot = EncapsulatedSpaceSnapshot(20, true, listOf(space))
+        assertEquals(legacySnapshot, EncapsulatedSpaceSnapshot.CODEC.jsonRoundTrip(legacySnapshot))
+    }
+
+    @Test
+    fun `saved order is normalized and old saves retain newest-first order`() {
+        val older = space.copy(id = UUID.randomUUID(), allocationOrdinal = 5)
+        val newer = space.copy(id = UUID.randomUUID(), allocationOrdinal = 12)
+        val unknown = UUID.randomUUID()
+
+        assertEquals(
+            listOf(space.id, newer.id, older.id),
+            EncapsulatedSpaceState.normalizeOrder(listOf(older, newer, space), emptyList()),
+        )
+        assertEquals(
+            listOf(older.id, space.id, newer.id),
+            EncapsulatedSpaceState.normalizeOrder(listOf(older, newer, space), listOf(unknown, older.id, older.id, space.id)),
+        )
     }
 
     @Test

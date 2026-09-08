@@ -55,8 +55,24 @@ internal object EncapsulatedSpaceService {
             .activeSpaces()
             .asSequence()
             .filter { space -> canManage(player, space) }
-            .sortedByDescending(EncapsulatedSpace::allocationOrdinal)
             .toList()
+
+    fun swapOrder(
+        player: ServerPlayer,
+        firstId: UUID,
+        secondId: UUID,
+    ): EncapsulatedSpaceResult {
+        val state = EncapsulatedSpaceState.get(player.server)
+        val spaces = listOf(firstId, secondId).map { id -> state.find(id) }
+        if (spaces.any { space -> space?.status != EncapsulatedSpaceStatus.ACTIVE }) {
+            return EncapsulatedSpaceResult.Failure(NOT_FOUND)
+        }
+        if (spaces.any { space -> !canManage(player, checkNotNull(space)) }) {
+            return EncapsulatedSpaceResult.Failure(NOT_OWNER)
+        }
+        if (!state.swapOrder(firstId, secondId)) return EncapsulatedSpaceResult.Failure(NOT_FOUND)
+        return EncapsulatedSpaceResult.Success(spaces.first())
+    }
 
     fun repairWalls(player: ServerPlayer): EncapsulatedSpaceRepairResult {
         if (player.level().dimension() != VoidWorldKeys.voidLevel) {

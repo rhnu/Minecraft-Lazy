@@ -147,6 +147,12 @@ public object TeleporterUI {
                             addChild(raw(boundLabel(model::selectedOwner, "lazy-teleporter__owner")))
                             addChild(raw(boundLabel(model::selectedUuidLabel, "lazy-teleporter__uuid")))
                             row({ cls = { +"lazy-teleporter__selection-actions" } }) {
+                                val moveUp =
+                                    actionButton(Component.literal("↑"), "gui.lazy.teleporter.move_up", model::moveSelectedUp)
+                                val moveDown =
+                                    actionButton(Component.literal("↓"), "gui.lazy.teleporter.move_down", model::moveSelectedDown)
+                                bindings += activeBinding(model::canMoveSelectedUp, moveUp)
+                                bindings += activeBinding(model::canMoveSelectedDown, moveDown)
                                 iconActionButton(Items.NAME_TAG, "gui.lazy.teleporter.rename", clientAction = {
                                     renameDialog.openLazyModal(renameField)
                                 })
@@ -444,6 +450,18 @@ public object TeleporterUI {
             }
         }
 
+        fun moveSelectedUp() {
+            moveSelected(-1)
+        }
+
+        fun moveSelectedDown() {
+            moveSelected(1)
+        }
+
+        fun canMoveSelectedUp(): Boolean = canMoveSelected(-1)
+
+        fun canMoveSelectedDown(): Boolean = canMoveSelected(1)
+
         fun teleportSelected() {
             val serverPlayer = serverPlayer() ?: return
             selectedId?.let { id -> TeleporterService.teleportToSpace(serverPlayer, id) }
@@ -518,6 +536,29 @@ public object TeleporterUI {
         }
 
         private fun selectedSpace(): EncapsulatedSpace? = spaces().firstOrNull { space -> space.id == selectedId }
+
+        private fun moveSelected(offset: Int) {
+            val serverPlayer = serverPlayer() ?: return
+            val id = selectedId ?: return
+            val spaces = filteredSpaces()
+            val selectedIndex = spaces.indexOfFirst { space -> space.id == id }
+            val target = spaces.getOrNull(selectedIndex + offset) ?: return
+            when (val result = EncapsulatedSpaceService.swapOrder(serverPlayer, id, target.id)) {
+                is EncapsulatedSpaceResult.Success -> {
+                    invalidate()
+                    val newIndex = filteredSpaces().indexOfFirst { space -> space.id == id }
+                    if (newIndex >= 0) page = newIndex / PAGE_SIZE
+                }
+                is EncapsulatedSpaceResult.Failure -> serverPlayer.displayActionBar(result.translationKey)
+            }
+        }
+
+        private fun canMoveSelected(offset: Int): Boolean {
+            val id = selectedId ?: return false
+            val spaces = filteredSpaces()
+            val selectedIndex = spaces.indexOfFirst { space -> space.id == id }
+            return selectedIndex >= 0 && spaces.getOrNull(selectedIndex + offset) != null
+        }
 
         private fun rowSpace(rowIndex: Int): EncapsulatedSpace? = filteredSpaces().getOrNull(page * PAGE_SIZE + rowIndex)
 

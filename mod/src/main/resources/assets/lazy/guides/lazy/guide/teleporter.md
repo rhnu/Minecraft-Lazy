@@ -19,7 +19,7 @@ The Teleporter opens a server-authoritative menu for creating and visiting encap
 ## Use
 
 - Right-click while holding the Teleporter to open its menu.
-- Create a 15×15×15 encapsulated space, select it from the newest-first list, rename it, or travel to it.
+- Create a 15×15×15 encapsulated space, select it from the list, reorder it with the arrow buttons, rename it, or travel to it. New spaces start at the top.
 - The short ID is always visible; hover it for the complete UUID. Deleting a space requires confirmation and destroys its walls and every block and entity inside.
 - **Travel to origin** visits the central void platform. **Return outside** uses your last successful outside departure point, then falls back to your respawn point.
 - A successful teleport has a five-second cooldown by default. Failed travel does not overwrite your return point.

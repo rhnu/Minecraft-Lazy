@@ -128,6 +128,8 @@
   "gui.lazy.teleporter.delete_prompt": "删除 %s（%s）？其中全部内容都会被摧毁。",
   "gui.lazy.teleporter.delete_title": "删除封装空间",
   "gui.lazy.teleporter.hub": "前往原点",
+  "gui.lazy.teleporter.move_down": "下移",
+  "gui.lazy.teleporter.move_up": "上移",
   "gui.lazy.teleporter.next_page": "下一页",
   "gui.lazy.teleporter.no_selection": "未选择封装空间",
   "gui.lazy.teleporter.owner": "所有者：%s",

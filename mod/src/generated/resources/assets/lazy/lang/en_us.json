@@ -128,6 +128,8 @@
   "gui.lazy.teleporter.delete_prompt": "Delete %s (%s)? Its entire contents will be destroyed.",
   "gui.lazy.teleporter.delete_title": "Delete encapsulated space",
   "gui.lazy.teleporter.hub": "Travel to origin",
+  "gui.lazy.teleporter.move_down": "Move down",
+  "gui.lazy.teleporter.move_up": "Move up",
   "gui.lazy.teleporter.next_page": "Next page",
   "gui.lazy.teleporter.no_selection": "No encapsulated space selected",
   "gui.lazy.teleporter.owner": "Owner: %s",
