@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 
 class AutomaticSimulationAdaptersTest {
     @Test
-    fun `vanilla tree names pair logs and leaves including mangrove`() {
+    fun `vanilla tree names pair logs and leaves including mangrove and azaleas`() {
         val inputs =
             listOf(
                 "oak_sapling" to "oak",
@@ -35,7 +35,11 @@ class AutomaticSimulationAdaptersTest {
             assertEquals(ResourceLocation.withDefaultNamespace("${base}_log"), pair.log)
             assertEquals(ResourceLocation.withDefaultNamespace("${base}_leaves"), pair.leaves)
         }
-        assertNull(automaticTreePair(ResourceLocation.withDefaultNamespace("azalea")))
+        listOf("azalea", "flowering_azalea").forEach { input ->
+            val pair = assertNotNull(automaticTreePair(ResourceLocation.withDefaultNamespace(input)))
+            assertEquals(ResourceLocation.withDefaultNamespace("oak_log"), pair.log)
+            assertEquals(ResourceLocation.withDefaultNamespace("${input}_leaves"), pair.leaves)
+        }
     }
 
     @Test

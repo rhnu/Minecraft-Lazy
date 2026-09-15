@@ -17,6 +17,7 @@ internal object SimulationRecipeData {
         item("cactus", Items.CACTUS, output, itemOutput(Items.CACTUS))
         item("chorus", Items.CHORUS_FLOWER, output, itemOutput(Items.CHORUS_FRUIT, max = 3))
         item("cocoa", Items.COCOA_BEANS, output, itemOutput(Items.COCOA_BEANS, min = 2, max = 3))
+        item("crimson_fungus", Items.CRIMSON_FUNGUS, output, itemOutput(Items.CRIMSON_FUNGUS))
         item("glow_berries", Items.GLOW_BERRIES, output, itemOutput(Items.GLOW_BERRIES))
         item("kelp", Items.KELP, output, itemOutput(Items.KELP))
         item("nether_wart", Items.NETHER_WART, output, itemOutput(Items.NETHER_WART, min = 2, max = 4))
@@ -25,6 +26,7 @@ internal object SimulationRecipeData {
         item("red_mushroom", Items.RED_MUSHROOM, output, itemOutput(Items.RED_MUSHROOM))
         item("sugar_cane", Items.SUGAR_CANE, output, itemOutput(Items.SUGAR_CANE))
         item("sweet_berries", Items.SWEET_BERRIES, output, itemOutput(Items.SWEET_BERRIES, min = 2, max = 3))
+        item("warped_fungus", Items.WARPED_FUNGUS, output, itemOutput(Items.WARPED_FUNGUS))
 
         entity(
             "bee",

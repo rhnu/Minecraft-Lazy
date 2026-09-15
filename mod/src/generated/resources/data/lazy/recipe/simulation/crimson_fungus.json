@@ -1,0 +1,14 @@
+{
+  "type": "lazy:item_simulation",
+  "input": {
+    "item": "minecraft:crimson_fungus"
+  },
+  "item_outputs": [
+    {
+      "stack": {
+        "count": 1,
+        "id": "minecraft:crimson_fungus"
+      }
+    }
+  ]
+}

@@ -124,10 +124,19 @@ internal data class AutomaticTreePair(
 internal fun automaticTreePair(input: ResourceLocation): AutomaticTreePair? {
     val base =
         when {
+            input.namespace == "minecraft" && input.path == "azalea" -> "azalea"
+            input.namespace == "minecraft" && input.path == "flowering_azalea" -> "flowering_azalea"
             input.path.endsWith("_sapling") -> input.path.removeSuffix("_sapling")
             input.path == "mangrove_propagule" -> "mangrove"
             else -> return null
         }
+    if (input.namespace == "minecraft" && input.path.endsWith("azalea")) {
+        return AutomaticTreePair(
+            base,
+            ResourceLocation.withDefaultNamespace("oak_log"),
+            ResourceLocation.withDefaultNamespace("${base}_leaves"),
+        )
+    }
     return AutomaticTreePair(
         base,
         ResourceLocation.fromNamespaceAndPath(input.namespace, "${base}_log"),

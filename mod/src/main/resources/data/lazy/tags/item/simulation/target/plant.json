@@ -3,7 +3,27 @@
   "values": [
     "#minecraft:small_flowers",
     "#minecraft:tall_flowers",
+    "minecraft:big_dripleaf",
+    "minecraft:crimson_roots",
+    "minecraft:dead_bush",
+    "minecraft:fern",
+    "minecraft:glow_lichen",
+    "minecraft:hanging_roots",
+    "minecraft:large_fern",
+    "minecraft:lily_pad",
+    "minecraft:moss_block",
+    "minecraft:moss_carpet",
+    "minecraft:nether_sprouts",
     "minecraft:pink_petals",
-    "minecraft:spore_blossom"
+    "minecraft:sea_pickle",
+    "minecraft:seagrass",
+    "minecraft:short_grass",
+    "minecraft:small_dripleaf",
+    "minecraft:spore_blossom",
+    "minecraft:tall_grass",
+    "minecraft:twisting_vines",
+    "minecraft:vine",
+    "minecraft:warped_roots",
+    "minecraft:weeping_vines"
   ]
 }
