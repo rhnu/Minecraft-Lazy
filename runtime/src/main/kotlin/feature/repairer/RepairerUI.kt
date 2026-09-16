@@ -4,19 +4,14 @@ import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.DataBindingBuilder
 import com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
-import com.lowdragmc.lowdraglib2.gui.ui.UI
-import com.lowdragmc.lowdraglib2.gui.ui.element
 import com.lowdragmc.lowdraglib2.gui.ui.elements.BindableValue
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button
 import com.lowdragmc.lowdraglib2.gui.ui.elements.acceptQuickMove
 import com.lowdragmc.lowdraglib2.gui.ui.elements.asXeiRecipeIngredient
 import com.lowdragmc.lowdraglib2.gui.ui.elements.button
 import com.lowdragmc.lowdraglib2.gui.ui.elements.itemSlot
-import com.lowdragmc.lowdraglib2.gui.ui.elements.label
 import com.lowdragmc.lowdraglib2.gui.ui.elements.withTooltips
-import com.lowdragmc.lowdraglib2.gui.ui.inventorySlots
 import com.lowdragmc.lowdraglib2.gui.ui.row
-import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -24,6 +19,7 @@ import net.minecraft.world.item.Items
 import net.neoforged.neoforge.items.IItemHandlerModifiable
 import rhx.lazy.core.blockEntityOrNull
 import rhx.lazy.core.lazyId
+import rhx.lazy.core.ui.MachineScreenUI
 
 internal object RepairerUI {
     private val stylesheet = lazyId("lss/repairer.lss")
@@ -32,84 +28,54 @@ internal object RepairerUI {
         val model = RepairerUiModel(holder)
         lateinit var repairButton: Button
 
-        val root =
-            element(
+        return MachineScreenUI.create(
+            player = holder.player,
+            title = Component.translatable("block.lazy.repairer"),
+            featureStylesheet = stylesheet,
+            workspace =
                 {
-                    cls = {
-                        +"panel_bg"
-                        +"lazy-repairer"
-                    }
-                },
-            ) {
-                label(
-                    {
-                        text = Component.translatable("block.lazy.repairer")
-                        cls = { +"lazy-repairer__title" }
-                    },
-                )
-
-                row(
-                    {
-                        cls = { +"lazy-repairer__controls" }
-                    },
-                ) {
-                    itemSlot(
+                    row(
                         {
-                            bind(model.itemHandler, 0)
-                            cls = { +"lazy-repairer__slot" }
+                            cls = { +"lazy-repairer__controls" }
                         },
                     ) {
-                        withTooltips()
-                        acceptQuickMove()
-                        asXeiRecipeIngredient(IngredientIO.NONE)
-                    }
-
-                    repairButton =
-                        button(
+                        itemSlot(
                             {
-                                noText()
-                                cls = { +"lazy-repairer__button" }
-                                style = {
-                                    tooltips(Component.translatable("gui.lazy.repairer.repair"))
-                                }
-                                onServerClick = { event ->
-                                    if (event.button == LEFT_MOUSE_BUTTON && model.isValid()) {
-                                        model.repairOnce()
-                                    }
-                                }
+                                bind(model.itemHandler, 0)
+                                cls = { +"lazy-repairer__slot" }
                             },
-                        ).element.apply {
-                            addPreIcon(ItemStackTexture(ItemStack(Items.ANVIL)))
+                        ) {
+                            withTooltips()
+                            acceptQuickMove()
+                            asXeiRecipeIngredient(IngredientIO.NONE)
                         }
-                }
 
-                label(
-                    {
-                        text = Component.translatable("container.inventory")
-                        cls = { +"lazy-repairer__inventory-title" }
-                    },
-                )
-
-                inventorySlots(
-                    {
-                        cls = { +"lazy-repairer__inventory" }
-                    },
-                )
-            }
-
-        val canRepair = BindableValue(false)
-        canRepair.setDisplay(false)
-        canRepair.registerValueListener(repairButton::setActive)
-        canRepair.bind(booleanBinding(model::hasRepairableItem))
-        root.addChild(canRepair)
-
-        return ModularUI(
-            UI.of(
-                root,
-                StylesheetManager.MC,
-                stylesheet,
-            ),
-            holder.player,
+                        repairButton =
+                            button(
+                                {
+                                    noText()
+                                    cls = { +"lazy-repairer__button" }
+                                    style = {
+                                        tooltips(Component.translatable("gui.lazy.repairer.repair"))
+                                    }
+                                    onServerClick = { event ->
+                                        if (event.button == LEFT_MOUSE_BUTTON && model.isValid()) {
+                                            model.repairOnce()
+                                        }
+                                    }
+                                },
+                            ).element.apply {
+                                addPreIcon(ItemStackTexture(ItemStack(Items.ANVIL)))
+                            }
+                    }
+                },
+            install = { root ->
+                val canRepair = BindableValue(false)
+                canRepair.setDisplay(false)
+                canRepair.registerValueListener(repairButton::setActive)
+                canRepair.bind(booleanBinding(model::hasRepairableItem))
+                root.addChild(canRepair)
+            },
         )
     }
 

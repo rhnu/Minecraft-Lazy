@@ -5,10 +5,8 @@ import com.lowdragmc.lowdraglib2.gui.slot.LocalSlot
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.DataBindingBuilder
 import com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
-import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.column
-import com.lowdragmc.lowdraglib2.gui.ui.element
 import com.lowdragmc.lowdraglib2.gui.ui.elements.BindableValue
 import com.lowdragmc.lowdraglib2.gui.ui.elements.acceptQuickMove
 import com.lowdragmc.lowdraglib2.gui.ui.elements.asXeiPhantom
@@ -17,9 +15,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.button
 import com.lowdragmc.lowdraglib2.gui.ui.elements.itemSlot
 import com.lowdragmc.lowdraglib2.gui.ui.elements.label
 import com.lowdragmc.lowdraglib2.gui.ui.elements.withTooltips
-import com.lowdragmc.lowdraglib2.gui.ui.inventorySlots
 import com.lowdragmc.lowdraglib2.gui.ui.row
-import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -30,6 +26,7 @@ import rhx.lazy.core.io.IoPanelModel
 import rhx.lazy.core.io.IoPanelUI
 import rhx.lazy.core.lazyId
 import rhx.lazy.core.material.MaterialIndexes
+import rhx.lazy.core.ui.MachineScreenUI
 import rhx.lazy.core.ui.largeItemSlot
 
 internal object ShaperUI {
@@ -41,116 +38,98 @@ internal object ShaperUI {
         lateinit var warning: UIElement
         lateinit var installIoPanel: (UIElement) -> Unit
 
-        val root =
-            element(
+        return MachineScreenUI.create(
+            player = holder.player,
+            title = Component.translatable("block.lazy.shaper"),
+            featureStylesheet = stylesheet,
+            additionalStylesheets = listOf(IoPanelUI.stylesheet),
+            workspace =
                 {
-                    cls = {
-                        +"panel_bg"
-                        +"lazy-shaper"
-                    }
-                },
-            ) {
-                label(
-                    {
-                        text = Component.translatable("block.lazy.shaper")
-                        cls = { +"lazy-shaper__title" }
-                    },
-                )
-
-                row(
-                    {
-                        cls = { +"lazy-shaper__settings" }
-                    },
-                ) {
-                    sampleSlot =
-                        itemSlot(
+                    column(
+                        {
+                            cls = { +"lazy-shaper__workspace" }
+                        },
+                    ) {
+                        row(
                             {
-                                bind(SampleSlot(model::isValidSample))
-                                cls = { +"lazy-shaper__slot" }
+                                cls = { +"lazy-shaper__settings" }
                             },
                         ) {
-                            asXeiPhantom()
-                            asXeiRecipeIngredient(IngredientIO.INPUT)
-                        }.element.apply {
-                            bind(
-                                DataBindingBuilder
-                                    .itemStack(model::sample, model::setSample)
-                                    .initialValue(ItemStack.EMPTY)
-                                    .build(),
-                            )
-                            addServerEventListener("mouseDown") { event ->
-                                if (event.button == LEFT_MOUSE_BUTTON && model.isValid()) {
-                                    model.markCarriedStack()
+                            sampleSlot =
+                                itemSlot(
+                                    {
+                                        bind(SampleSlot(model::isValidSample))
+                                        cls = { +"lazy-shaper__slot" }
+                                    },
+                                ) {
+                                    asXeiPhantom()
+                                    asXeiRecipeIngredient(IngredientIO.INPUT)
+                                }.element.apply {
+                                    bind(
+                                        DataBindingBuilder
+                                            .itemStack(model::sample, model::setSample)
+                                            .initialValue(ItemStack.EMPTY)
+                                            .build(),
+                                    )
+                                    addServerEventListener("mouseDown") { event ->
+                                        if (event.button == LEFT_MOUSE_BUTTON && model.isValid()) {
+                                            model.markCarriedStack()
+                                        }
+                                    }
                                 }
-                            }
+                            warning =
+                                button(
+                                    {
+                                        noText()
+                                        active = false
+                                        visible = false
+                                        cls = { +"lazy-shaper__warning" }
+                                        style = { tooltips(Component.translatable("gui.lazy.shaper.sample.unknown")) }
+                                    },
+                                ).element.apply {
+                                    addPreIcon(ItemStackTexture(ItemStack(Items.BARRIER)))
+                                }
                         }
-                    warning =
-                        button(
+
+                        row(
                             {
-                                noText()
-                                active = false
-                                visible = false
-                                cls = { +"lazy-shaper__warning" }
-                                style = { tooltips(Component.translatable("gui.lazy.shaper.sample.unknown")) }
+                                cls = { +"lazy-shaper__storage" }
                             },
-                        ).element.apply {
-                            addPreIcon(ItemStackTexture(ItemStack(Items.BARRIER)))
+                        ) {
+                            resourceGrid(
+                                "gui.lazy.shaper.input",
+                                "lazy-shaper__input",
+                                model.inputHandler,
+                                model::inputAmount,
+                                IngredientIO.INPUT,
+                            )
+                            resourceGrid(
+                                "gui.lazy.shaper.output",
+                                "lazy-shaper__output",
+                                model.outputHandler,
+                                model::outputAmount,
+                                IngredientIO.OUTPUT,
+                            )
                         }
-                    installIoPanel = IoPanelUI.addIoControl(this, model)
+                    }
+                },
+            sideActions = { installIoPanel = IoPanelUI.addIoControl(this, model) },
+            install = { root ->
+                val tooltip = BindableValue<Component>(Component.translatable("gui.lazy.shaper.sample.empty"))
+                tooltip.setDisplay(false)
+                tooltip.registerValueListener { component ->
+                    sampleSlot.style { style -> style.tooltips(component) }
                 }
+                tooltip.bind(DataBindingBuilder.componentS2C(model::conversionTooltip).build())
+                root.addChild(tooltip)
 
-                row(
-                    {
-                        cls = { +"lazy-shaper__storage" }
-                    },
-                ) {
-                    resourceGrid(
-                        "gui.lazy.shaper.input",
-                        "lazy-shaper__input",
-                        model.inputHandler,
-                        model::inputAmount,
-                        IngredientIO.INPUT,
-                    )
-                    resourceGrid(
-                        "gui.lazy.shaper.output",
-                        "lazy-shaper__output",
-                        model.outputHandler,
-                        model::outputAmount,
-                        IngredientIO.OUTPUT,
-                    )
-                }
-
-                label(
-                    {
-                        text = Component.translatable("container.inventory")
-                        cls = { +"lazy-shaper__inventory-title" }
-                    },
-                )
-                inventorySlots(
-                    {
-                        cls = { +"lazy-shaper__inventory" }
-                    },
-                )
-            }
-
-        val tooltip = BindableValue<Component>(Component.translatable("gui.lazy.shaper.sample.empty"))
-        tooltip.setDisplay(false)
-        tooltip.registerValueListener { component ->
-            sampleSlot.style { style -> style.tooltips(component) }
-        }
-        tooltip.bind(DataBindingBuilder.componentS2C(model::conversionTooltip).build())
-        root.addChild(tooltip)
-
-        val invalidSample = BindableValue(false)
-        invalidSample.setDisplay(false)
-        invalidSample.registerValueListener(warning::setVisible)
-        invalidSample.bind(DataBindingBuilder.boolS2C(model::hasInvalidSample).initialValue(false).build())
-        root.addChild(invalidSample)
-        installIoPanel(root)
-
-        return ModularUI(
-            UI.of(root, StylesheetManager.MC, stylesheet, IoPanelUI.stylesheet),
-            holder.player,
+                val invalidSample = BindableValue(false)
+                invalidSample.setDisplay(false)
+                invalidSample.registerValueListener(warning::setVisible)
+                invalidSample.bind(DataBindingBuilder.boolS2C(model::hasInvalidSample).initialValue(false).build())
+                root.addChild(invalidSample)
+                installIoPanel(root)
+            },
         )
     }
 

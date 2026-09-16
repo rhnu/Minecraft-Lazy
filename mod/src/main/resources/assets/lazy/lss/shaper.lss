@@ -1,17 +1,8 @@
-.lazy-shaper {
-  width: 176;
-  height: 190;
-  padding-all: 7;
+.lazy-shaper__workspace {
+  width: 162;
+  height: 70;
   gap-row: 4;
   align-items: center;
-}
-
-.lazy-shaper__title {
-  width: 100%;
-  height: 10;
-  horizontal-align: left;
-  text-color: #404040;
-  text-shadow: false;
 }
 
 .lazy-shaper__settings {
@@ -58,16 +49,4 @@
 .lazy-shaper__slot {
   width: 18;
   height: 18;
-}
-
-.lazy-shaper__inventory-title {
-  width: 162;
-  height: 9;
-  text-color: #404040;
-  text-shadow: false;
-}
-
-.lazy-shaper__inventory {
-  width: 162;
-  height: 77;
 }

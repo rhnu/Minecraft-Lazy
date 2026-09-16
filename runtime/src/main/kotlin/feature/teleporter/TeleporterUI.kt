@@ -12,7 +12,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.column
 import com.lowdragmc.lowdraglib2.gui.ui.element
 import com.lowdragmc.lowdraglib2.gui.ui.elements.BindableValue
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Dialog
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Label
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField
 import com.lowdragmc.lowdraglib2.gui.ui.elements.button
@@ -28,9 +27,7 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import rhx.lazy.core.displayActionBar
 import rhx.lazy.core.lazyId
-import rhx.lazy.core.ui.closeLazyModal
-import rhx.lazy.core.ui.lazyModalDialog
-import rhx.lazy.core.ui.openLazyModal
+import rhx.lazy.core.ui.LazyModalDialog
 import rhx.lazy.feature.voidworld.EncapsulatedSpace
 import rhx.lazy.feature.voidworld.EncapsulatedSpaceResult
 import rhx.lazy.feature.voidworld.EncapsulatedSpaceService
@@ -61,9 +58,9 @@ public object TeleporterUI {
     private fun create(player: Player): ModularUI {
         val model = Model(player)
         val bindings = ArrayList<UIElement>()
-        lateinit var createDialog: Dialog
-        lateinit var renameDialog: Dialog
-        lateinit var deleteDialog: Dialog
+        lateinit var createDialog: LazyModalDialog
+        lateinit var renameDialog: LazyModalDialog
+        lateinit var deleteDialog: LazyModalDialog
         lateinit var renameField: TextField
 
         val root =
@@ -90,7 +87,7 @@ public object TeleporterUI {
                                 +"lazy-teleporter__create"
                             }
                             style = { tooltips(Component.translatable("gui.lazy.teleporter.create")) }
-                            onClick = { createDialog.openLazyModal() }
+                            onClick = { createDialog.showModal() }
                         },
                     )
                     val previous = actionButton(Component.literal("‹"), "gui.lazy.teleporter.previous_page", model::previousPage)
@@ -154,7 +151,7 @@ public object TeleporterUI {
                                 bindings += activeBinding(model::canMoveSelectedUp, moveUp)
                                 bindings += activeBinding(model::canMoveSelectedDown, moveDown)
                                 iconActionButton(Items.NAME_TAG, "gui.lazy.teleporter.rename", clientAction = {
-                                    renameDialog.openLazyModal(renameField)
+                                    renameDialog.showModal(renameField)
                                 })
                                 iconActionButton(
                                     Items.ENDER_PEARL,
@@ -166,7 +163,7 @@ public object TeleporterUI {
                                     "gui.lazy.teleporter.delete",
                                     actionClass = "lazy-teleporter__delete",
                                     clientAction = {
-                                        deleteDialog.openLazyModal()
+                                        deleteDialog.showModal()
                                     },
                                 )
                             }
@@ -187,26 +184,26 @@ public object TeleporterUI {
         return ModularUI(UI.of(root, StylesheetManager.MC, stylesheet), player)
     }
 
-    private fun createCreateDialog(model: Model): Dialog {
-        lateinit var dialog: Dialog
+    private fun createCreateDialog(model: Model): LazyModalDialog {
+        lateinit var dialog: LazyModalDialog
         val content =
             modalContent(
                 titleKey = "gui.lazy.teleporter.create_title",
                 prompt = { Component.translatable("gui.lazy.teleporter.create_prompt") },
             ) {
-                modalButton("gui.cancel", clientAction = { dialog.closeLazyModal() })
+                modalButton("gui.cancel", clientAction = { dialog.dismissModal() })
                 modalButton(
                     "gui.lazy.teleporter.confirm_create",
-                    clientAction = { dialog.closeLazyModal() },
+                    clientAction = { dialog.dismissModal() },
                     serverAction = model::createSpace,
                 )
             }
-        dialog = lazyModalDialog(content)
+        dialog = LazyModalDialog(content)
         return dialog
     }
 
     private fun createRenameDialog(model: Model): RenameModal {
-        lateinit var dialog: Dialog
+        lateinit var dialog: LazyModalDialog
         lateinit var field: TextField
         val content =
             element({ cls = { +"lazy-teleporter__modal" } }) {
@@ -238,34 +235,34 @@ public object TeleporterUI {
                         )
                     }
                 row({ cls = { +"lazy-teleporter__modal-actions" } }) {
-                    modalButton("gui.cancel", clientAction = { dialog.closeLazyModal() })
+                    modalButton("gui.cancel", clientAction = { dialog.dismissModal() })
                     modalButton(
                         "gui.lazy.teleporter.confirm_rename",
-                        clientAction = { dialog.closeLazyModal() },
+                        clientAction = { dialog.dismissModal() },
                         serverAction = model::renameSelected,
                     )
                 }
             }
-        dialog = lazyModalDialog(content)
+        dialog = LazyModalDialog(content)
         return RenameModal(dialog, field)
     }
 
-    private fun createDeleteDialog(model: Model): Dialog {
-        lateinit var dialog: Dialog
+    private fun createDeleteDialog(model: Model): LazyModalDialog {
+        lateinit var dialog: LazyModalDialog
         val content =
             modalContent(
                 titleKey = "gui.lazy.teleporter.delete_title",
                 prompt = model::deletePrompt,
             ) {
-                modalButton("gui.cancel", clientAction = { dialog.closeLazyModal() })
+                modalButton("gui.cancel", clientAction = { dialog.dismissModal() })
                 modalButton(
                     "gui.lazy.teleporter.confirm_delete",
                     actionClass = "lazy-teleporter__delete",
-                    clientAction = { dialog.closeLazyModal() },
+                    clientAction = { dialog.dismissModal() },
                     serverAction = model::deleteSelected,
                 )
             }
-        dialog = lazyModalDialog(content)
+        dialog = LazyModalDialog(content)
         return dialog
     }
 
@@ -595,7 +592,7 @@ public object TeleporterUI {
     }
 
     private data class RenameModal(
-        val dialog: Dialog,
+        val dialog: LazyModalDialog,
         val field: TextField,
     )
 

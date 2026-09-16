@@ -4,7 +4,6 @@ import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.DataBindingBuilder
 import com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
-import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.column
 import com.lowdragmc.lowdraglib2.gui.ui.element
@@ -13,12 +12,9 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.acceptQuickMove
 import com.lowdragmc.lowdraglib2.gui.ui.elements.asXeiRecipeIngredient
 import com.lowdragmc.lowdraglib2.gui.ui.elements.button
 import com.lowdragmc.lowdraglib2.gui.ui.elements.itemSlot
-import com.lowdragmc.lowdraglib2.gui.ui.elements.label
 import com.lowdragmc.lowdraglib2.gui.ui.elements.progressBar
 import com.lowdragmc.lowdraglib2.gui.ui.elements.withTooltips
-import com.lowdragmc.lowdraglib2.gui.ui.inventorySlots
 import com.lowdragmc.lowdraglib2.gui.ui.row
-import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
@@ -28,6 +24,7 @@ import rhx.lazy.core.blockEntityOrNull
 import rhx.lazy.core.io.IoPanelModel
 import rhx.lazy.core.io.IoPanelUI
 import rhx.lazy.core.lazyId
+import rhx.lazy.core.ui.MachineScreenUI
 
 internal object SimulationChamberUI {
     private val stylesheet = lazyId("lss/simulation_chamber.lss")
@@ -38,17 +35,12 @@ internal object SimulationChamberUI {
         lateinit var speedMultiplier: UIElement
         lateinit var pendingWarning: UIElement
         lateinit var installIo: (UIElement) -> Unit
-        val root =
-            element({
-                cls = {
-                    +"panel_bg"
-                    +"lazy-simulation"
-                }
-            }) {
-                label({
-                    text = Component.translatable("block.lazy.simulation_chamber")
-                    cls = { +"lazy-simulation__title" }
-                })
+        return MachineScreenUI.create(
+            player = holder.player,
+            title = Component.translatable("block.lazy.simulation_chamber"),
+            featureStylesheet = stylesheet,
+            additionalStylesheets = listOf(IoPanelUI.stylesheet),
+            workspace = {
                 column({ cls = { +"lazy-simulation__machine" } }) {
                     row({ cls = { +"lazy-simulation__inputs" } }) {
                         inputSlot(model, SimulationChamberBlockEntity.TARGET_SLOT)
@@ -66,14 +58,13 @@ internal object SimulationChamberUI {
                         speedMultiplier = multiplierIcon(Items.CLOCK)
                     }
                     row({ cls = { +"lazy-simulation__tools" } }) {
-                        installIo = IoPanelUI.addIoControl(this, model)
+                        element({ cls = { +"lazy-simulation__icon-spacer" } })
                         row({ cls = { +"lazy-simulation__tool-slots" } }) {
                             repeat(SimulationChamberBlockEntity.TOOL_SLOTS) { index ->
                                 toolSlot(model, SimulationChamberBlockEntity.TOOL_SLOT_START + index)
                             }
                         }
-                        // Both ends of the row are the same 16×16 icon box as the processing row above,
-                        // which is what keeps the two rows the same width and the columns aligned.
+                        // Equal 16×16 boxes at both ends keep this row aligned with the processing row.
                         pendingWarning =
                             button({
                                 visible = false
@@ -86,22 +77,19 @@ internal object SimulationChamberUI {
                             }
                     }
                 }
-                label({
-                    text = Component.translatable("container.inventory")
-                    cls = { +"lazy-simulation__inventory-title" }
-                })
-                inventorySlots({ cls = { +"lazy-simulation__inventory" } })
-            }
-
-        bindTooltip(root, outputMultiplier, model::outputMultiplierTooltip)
-        bindTooltip(root, speedMultiplier, model::speedMultiplierTooltip)
-        val hasPending = BindableValue(false)
-        hasPending.setDisplay(false)
-        hasPending.registerValueListener(pendingWarning::setVisible)
-        hasPending.bind(DataBindingBuilder.boolS2C(model::hasWaitingOutputs).initialValue(false).build())
-        root.addChild(hasPending)
-        installIo(root)
-        return ModularUI(UI.of(root, StylesheetManager.MC, stylesheet, IoPanelUI.stylesheet), holder.player)
+            },
+            sideActions = { installIo = IoPanelUI.addIoControl(this, model) },
+            install = { root ->
+                bindTooltip(root, outputMultiplier, model::outputMultiplierTooltip)
+                bindTooltip(root, speedMultiplier, model::speedMultiplierTooltip)
+                val hasPending = BindableValue(false)
+                hasPending.setDisplay(false)
+                hasPending.registerValueListener(pendingWarning::setVisible)
+                hasPending.bind(DataBindingBuilder.boolS2C(model::hasWaitingOutputs).initialValue(false).build())
+                root.addChild(hasPending)
+                installIo(root)
+            },
+        )
     }
 
     private fun com.lowdragmc.lowdraglib2.gui.ui.UIContainer<*, *>.inputSlot(

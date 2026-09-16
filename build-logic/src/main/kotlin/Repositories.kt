@@ -9,7 +9,12 @@ internal fun Project.configureLazyRepositories() {
         mavenCentral()
         maven("https://maven.firstdark.dev/snapshots") { content { includeGroup("com.lowdragmc.ldlib2") } }
         maven("https://thedarkcolour.github.io/KotlinForForge/") { content { includeGroup("thedarkcolour") } }
-        maven("https://maven.blamejared.com") { content { includeGroup("mezz.jei") } }
+        maven("https://maven.blamejared.com") {
+            content {
+                includeGroup("mezz.jei")
+                includeGroup("vazkii.patchouli")
+            }
+        }
         maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
         maven("https://maven.latvian.dev/releases") {
             content {

@@ -5,13 +5,11 @@ import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.DataBindingBuilder
 import com.lowdragmc.lowdraglib2.gui.texture.IGuiTexture
 import com.lowdragmc.lowdraglib2.gui.texture.SpriteTexture
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
-import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIContainer
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.element
 import com.lowdragmc.lowdraglib2.gui.ui.elements.BindableValue
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Button
-import com.lowdragmc.lowdraglib2.gui.ui.elements.Dialog
 import com.lowdragmc.lowdraglib2.gui.ui.elements.FluidSlot
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField
@@ -23,9 +21,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.fluidSlot
 import com.lowdragmc.lowdraglib2.gui.ui.elements.itemSlot
 import com.lowdragmc.lowdraglib2.gui.ui.elements.label
 import com.lowdragmc.lowdraglib2.gui.ui.elements.textField
-import com.lowdragmc.lowdraglib2.gui.ui.inventorySlots
 import com.lowdragmc.lowdraglib2.gui.ui.row
-import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO
 import dev.vfyjxf.taffy.style.TaffyPosition
 import net.minecraft.nbt.CompoundTag
@@ -43,9 +39,8 @@ import rhx.lazy.core.resource.ResourceContainerExtractors
 import rhx.lazy.core.resource.ResourceKind
 import rhx.lazy.core.resource.ResourceVariant
 import rhx.lazy.core.ui.CompactLongFormatter
-import rhx.lazy.core.ui.closeLazyModal
-import rhx.lazy.core.ui.lazyModalDialog
-import rhx.lazy.core.ui.openLazyModal
+import rhx.lazy.core.ui.LazyModalDialog
+import rhx.lazy.core.ui.MachineScreenUI
 
 internal object ReplicatorUI {
     private val stylesheet = lazyId("lss/replicator.lss")
@@ -65,22 +60,12 @@ internal object ReplicatorUI {
         var displayedSpriteTexture: ResourceLocation? = null
         var displayedSpriteColor = -1
 
-        val root =
-            element(
-                {
-                    cls = {
-                        +"panel_bg"
-                        +"lazy-replicator"
-                    }
-                },
-            ) {
-                label(
-                    {
-                        text = Component.translatable("block.lazy.replicator")
-                        cls = { +"lazy-replicator__title" }
-                    },
-                )
-
+        return MachineScreenUI.create(
+            player = holder.player,
+            title = Component.translatable("block.lazy.replicator"),
+            featureStylesheet = stylesheet,
+            additionalStylesheets = listOf(IoPanelUI.stylesheet),
+            workspace = {
                 row(
                     {
                         cls = { +"lazy-replicator__controls" }
@@ -205,156 +190,134 @@ internal object ReplicatorUI {
                                 }
                             },
                         ).element
-
-                    installIoPanel = IoPanelUI.addIoControl(this, model)
-                }
-
-                label(
-                    {
-                        text = Component.translatable("container.inventory")
-                        cls = { +"lazy-replicator__inventory-title" }
-                    },
-                )
-
-                inventorySlots(
-                    {
-                        cls = { +"lazy-replicator__inventory" }
-                    },
-                )
-            }
-
-        var displayedAmount = 0L
-
-        fun refreshResourceSlot() {
-            itemTemplateSlot.style { it.zIndex(if (displayedItem.isEmpty) 0 else 1) }
-            fluidTemplateSlot.style { it.zIndex(if (displayedFluid.isEmpty) 0 else 1) }
-            customResourceSlot.style { it.zIndex(if (displayedSpriteTexture == null) 0 else 2) }
-            val tooltip =
-                if (displayedResourceName == null) {
-                    Component.translatable("gui.lazy.replicator.resource.empty")
-                } else {
-                    Component.translatable("gui.lazy.replicator.resource.selected", displayedResourceName, displayedAmount)
-                }
-            itemTemplateSlot.style { it.tooltips(tooltip) }
-            fluidTemplateSlot.style { it.tooltips(tooltip) }
-            customResourceSlot.style { it.tooltips(tooltip) }
-        }
-        itemTemplateSlot.registerValueListener { template ->
-            displayedItem = template
-            refreshResourceSlot()
-        }
-        fluidTemplateSlot.registerValueListener { template ->
-            displayedFluid = template
-            refreshResourceSlot()
-        }
-
-        val resourceNameValue = BindableValue<Component>(Component.empty())
-        resourceNameValue.setDisplay(false)
-        resourceNameValue.registerValueListener { name ->
-            displayedResourceName = name.takeUnless { it.string.isEmpty() }
-            refreshResourceSlot()
-        }
-        resourceNameValue.bind(
-            DataBindingBuilder
-                .componentS2C { model.resourceName() ?: Component.empty() }
-                .initialValue(Component.empty())
-                .build(),
-        )
-        root.addChild(resourceNameValue)
-
-        val spriteTextureValue = BindableValue("")
-        spriteTextureValue.setDisplay(false)
-        spriteTextureValue.registerValueListener { texture ->
-            displayedSpriteTexture = ResourceLocation.tryParse(texture)
-            refreshResourceSlot()
-        }
-        spriteTextureValue.bind(
-            DataBindingBuilder
-                .stringS2C(model::resourceSpriteTexture)
-                .initialValue("")
-                .build(),
-        )
-        root.addChild(spriteTextureValue)
-
-        val spriteColorValue = BindableValue(-1)
-        spriteColorValue.setDisplay(false)
-        spriteColorValue.registerValueListener { color -> displayedSpriteColor = color }
-        spriteColorValue.bind(
-            DataBindingBuilder
-                .intValS2C(model::resourceSpriteColor)
-                .initialValue(-1)
-                .build(),
-        )
-        root.addChild(spriteColorValue)
-
-        val ghostSelectionValue = BindableValue<Tag>(CompoundTag())
-        ghostSelectionValue.setDisplay(false)
-        ghostSelectionValue.bind(
-            DataBindingBuilder
-                .tagC2S(model::setGhostResource)
-                .initialValue(CompoundTag())
-                .build(),
-        )
-        root.addChild(ghostSelectionValue)
-        ReplicatorGhostIngredientExtensions.install(
-            customResourceSlot,
-            object : ReplicatorGhostIngredientSink {
-                override fun <V : ResourceVariant> select(
-                    kind: ResourceKind<V>,
-                    variant: V,
-                ) {
-                    val registries = holder.player.level().registryAccess()
-                    ghostSelectionValue.setValue(ResourceAmount(kind, variant, kind.defaultAmount).save(registries))
                 }
             },
-        )
+            sideActions = { installIoPanel = IoPanelUI.addIoControl(this, model) },
+            install = { root ->
+                var displayedAmount = 0L
 
-        val amountValue = BindableValue(0L)
-        amountValue.setDisplay(false)
-        amountValue.registerValueListener { amount ->
-            displayedAmount = amount
-            amountButton.setText(
-                if (amount > 0L) {
-                    Component.literal("× ${CompactLongFormatter.format(amount)}")
-                } else {
-                    Component.literal("—")
-                },
-            )
-            amountButton.setActive(amount > 0L)
-            amountEditor.setEnabled(amount > 0L)
-            refreshResourceSlot()
-        }
-        amountValue.bind(
-            DataBindingBuilder
-                .longValS2C(model::amount)
-                .initialValue(0L)
-                .build(),
-        )
-        root.addChild(amountValue)
+                fun refreshResourceSlot() {
+                    itemTemplateSlot.style { it.zIndex(if (displayedItem.isEmpty) 0 else 1) }
+                    fluidTemplateSlot.style { it.zIndex(if (displayedFluid.isEmpty) 0 else 1) }
+                    customResourceSlot.style { it.zIndex(if (displayedSpriteTexture == null) 0 else 2) }
+                    val tooltip =
+                        if (displayedResourceName == null) {
+                            Component.translatable("gui.lazy.replicator.resource.empty")
+                        } else {
+                            Component.translatable("gui.lazy.replicator.resource.selected", displayedResourceName, displayedAmount)
+                        }
+                    itemTemplateSlot.style { it.tooltips(tooltip) }
+                    fluidTemplateSlot.style { it.tooltips(tooltip) }
+                    customResourceSlot.style { it.tooltips(tooltip) }
+                }
+                itemTemplateSlot.registerValueListener { template ->
+                    displayedItem = template
+                    refreshResourceSlot()
+                }
+                fluidTemplateSlot.registerValueListener { template ->
+                    displayedFluid = template
+                    refreshResourceSlot()
+                }
 
-        val displayedGear = BindableValue(ReplicatorGear.DEFAULT)
-        displayedGear.setDisplay(false)
-        displayedGear.registerValueListener { gear ->
-            gearButton.setText(Component.translatable("gui.lazy.replicator.interval", gear.intervalTicks))
-        }
-        displayedGear.bind(
-            DataBindingBuilder
-                .enumValS2C(ReplicatorGear::class.java, model::gear)
-                .initialValue(ReplicatorGear.DEFAULT)
-                .build(),
-        )
-        root.addChild(displayedGear)
-        root.addChild(amountEditor.dialog)
-        installIoPanel(root)
+                val resourceNameValue = BindableValue<Component>(Component.empty())
+                resourceNameValue.setDisplay(false)
+                resourceNameValue.registerValueListener { name ->
+                    displayedResourceName = name.takeUnless { it.string.isEmpty() }
+                    refreshResourceSlot()
+                }
+                resourceNameValue.bind(
+                    DataBindingBuilder
+                        .componentS2C { model.resourceName() ?: Component.empty() }
+                        .initialValue(Component.empty())
+                        .build(),
+                )
+                root.addChild(resourceNameValue)
 
-        return ModularUI(
-            UI.of(
-                root,
-                StylesheetManager.MC,
-                stylesheet,
-                IoPanelUI.stylesheet,
-            ),
-            holder.player,
+                val spriteTextureValue = BindableValue("")
+                spriteTextureValue.setDisplay(false)
+                spriteTextureValue.registerValueListener { texture ->
+                    displayedSpriteTexture = ResourceLocation.tryParse(texture)
+                    refreshResourceSlot()
+                }
+                spriteTextureValue.bind(
+                    DataBindingBuilder
+                        .stringS2C(model::resourceSpriteTexture)
+                        .initialValue("")
+                        .build(),
+                )
+                root.addChild(spriteTextureValue)
+
+                val spriteColorValue = BindableValue(-1)
+                spriteColorValue.setDisplay(false)
+                spriteColorValue.registerValueListener { color -> displayedSpriteColor = color }
+                spriteColorValue.bind(
+                    DataBindingBuilder
+                        .intValS2C(model::resourceSpriteColor)
+                        .initialValue(-1)
+                        .build(),
+                )
+                root.addChild(spriteColorValue)
+
+                val ghostSelectionValue = BindableValue<Tag>(CompoundTag())
+                ghostSelectionValue.setDisplay(false)
+                ghostSelectionValue.bind(
+                    DataBindingBuilder
+                        .tagC2S(model::setGhostResource)
+                        .initialValue(CompoundTag())
+                        .build(),
+                )
+                root.addChild(ghostSelectionValue)
+                ReplicatorGhostIngredientExtensions.install(
+                    customResourceSlot,
+                    object : ReplicatorGhostIngredientSink {
+                        override fun <V : ResourceVariant> select(
+                            kind: ResourceKind<V>,
+                            variant: V,
+                        ) {
+                            val registries = holder.player.level().registryAccess()
+                            ghostSelectionValue.setValue(ResourceAmount(kind, variant, kind.defaultAmount).save(registries))
+                        }
+                    },
+                )
+
+                val amountValue = BindableValue(0L)
+                amountValue.setDisplay(false)
+                amountValue.registerValueListener { amount ->
+                    displayedAmount = amount
+                    amountButton.setText(
+                        if (amount > 0L) {
+                            Component.literal("× ${CompactLongFormatter.format(amount)}")
+                        } else {
+                            Component.literal("—")
+                        },
+                    )
+                    amountButton.setActive(amount > 0L)
+                    amountEditor.setEnabled(amount > 0L)
+                    refreshResourceSlot()
+                }
+                amountValue.bind(
+                    DataBindingBuilder
+                        .longValS2C(model::amount)
+                        .initialValue(0L)
+                        .build(),
+                )
+                root.addChild(amountValue)
+
+                val displayedGear = BindableValue(ReplicatorGear.DEFAULT)
+                displayedGear.setDisplay(false)
+                displayedGear.registerValueListener { gear ->
+                    gearButton.setText(Component.translatable("gui.lazy.replicator.interval", gear.intervalTicks))
+                }
+                displayedGear.bind(
+                    DataBindingBuilder
+                        .enumValS2C(ReplicatorGear::class.java, model::gear)
+                        .initialValue(ReplicatorGear.DEFAULT)
+                        .build(),
+                )
+                root.addChild(displayedGear)
+                root.addChild(amountEditor.dialog)
+                installIoPanel(root)
+            },
         )
     }
 
@@ -384,7 +347,7 @@ internal object ReplicatorUI {
     private class AmountEditor(
         private val model: ReplicatorUiModel,
     ) {
-        val dialog: Dialog
+        val dialog: LazyModalDialog
         private val amountField: TextField
         private var enabled = false
 
@@ -436,7 +399,7 @@ internal object ReplicatorUI {
                 }
             amountField = field
 
-            dialog = lazyModalDialog(content)
+            dialog = LazyModalDialog(content)
         }
 
         private fun UIContainer<*, *>.amountStepButton(
@@ -469,7 +432,7 @@ internal object ReplicatorUI {
 
         fun open() {
             if (!enabled) return
-            dialog.openLazyModal(amountField)
+            dialog.showModal(amountField)
         }
 
         fun setEnabled(enabled: Boolean) {
@@ -477,7 +440,7 @@ internal object ReplicatorUI {
         }
 
         private fun close() {
-            dialog.closeLazyModal()
+            dialog.dismissModal()
         }
     }
 

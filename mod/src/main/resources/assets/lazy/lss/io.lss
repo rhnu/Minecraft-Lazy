@@ -5,15 +5,6 @@
  * so that switching tabs never resizes the window. Keep the two in step when editing sizes.
  */
 
-.lazy-io__trigger {
-  width: 16;
-  height: 16;
-  padding-all: 1;
-  base-background: built-in(ui-mc:RECT_3);
-  hover-background: built-in(ui-mc:RECT_3) color(#dddddd);
-  pressed-background: built-in(ui-mc:RECT_BORDER);
-}
-
 .lazy-io__panel {
   width: 166;
   padding-all: 6;

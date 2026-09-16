@@ -1,0 +1,50 @@
+.lazy-machine {
+  width: 176;
+  padding-all: 7;
+  gap-row: 4;
+  align-items: center;
+}
+
+.lazy-machine__title {
+  width: 162;
+  height: 10;
+  horizontal-align: left;
+  text-color: #404040;
+  text-shadow: false;
+}
+
+.lazy-machine__workspace {
+  width: 162;
+  min-height: 52;
+  align-items: center;
+  justify-content: center;
+}
+
+.lazy-machine__inventory-title {
+  width: 162;
+  height: 9;
+  text-color: #404040;
+  text-shadow: false;
+}
+
+.lazy-machine__inventory {
+  width: 162;
+  height: 77;
+}
+
+.lazy-machine__side-actions {
+  position: absolute;
+  left: -28;
+  top: 6;
+  width: 26;
+  gap-row: 2;
+}
+
+.lazy-machine__side-action {
+  width: 26;
+  height: 26;
+  padding-all: 4;
+  base-background: built-in(ui-mc:RECT_3);
+  hover-background: built-in(ui-mc:RECT_3) color(#dddddd);
+  pressed-background: built-in(ui-mc:RECT_BORDER);
+}

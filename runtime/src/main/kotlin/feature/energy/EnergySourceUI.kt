@@ -1,18 +1,20 @@
 package rhx.lazy.feature.energy
 
 import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType
+import com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
-import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
-import com.lowdragmc.lowdraglib2.gui.ui.element
+import com.lowdragmc.lowdraglib2.gui.ui.column
+import com.lowdragmc.lowdraglib2.gui.ui.elements.button
 import com.lowdragmc.lowdraglib2.gui.ui.elements.label
-import com.lowdragmc.lowdraglib2.gui.ui.row
-import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager
 import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
 import rhx.lazy.core.blockEntityOrNull
 import rhx.lazy.core.io.IoPanelModel
 import rhx.lazy.core.io.IoPanelUI
 import rhx.lazy.core.lazyId
+import rhx.lazy.core.ui.CompactLongFormatter
+import rhx.lazy.core.ui.MachineScreenUI
 
 internal object EnergySourceUI {
     private val stylesheet = lazyId("lss/energy_source.lss")
@@ -21,41 +23,40 @@ internal object EnergySourceUI {
         val model = EnergySourceUiModel(holder)
         lateinit var installIoPanel: (UIElement) -> Unit
 
-        val root =
-            element(
-                {
-                    cls = {
-                        +"panel_bg"
-                        +"lazy-energy-source"
-                    }
-                },
-            ) {
-                label(
+        return MachineScreenUI.create(
+            player = holder.player,
+            title = Component.translatable("block.lazy.energy_source"),
+            featureStylesheet = stylesheet,
+            additionalStylesheets = listOf(IoPanelUI.stylesheet),
+            workspace = {
+                column(
                     {
-                        text = Component.translatable("block.lazy.energy_source")
-                        cls = { +"lazy-energy-source__title" }
-                    },
-                )
-
-                row(
-                    {
-                        cls = { +"lazy-energy-source__actions" }
+                        cls = { +"lazy-energy-source__workspace" }
                     },
                 ) {
-                    installIoPanel = IoPanelUI.addIoControl(this, model)
+                    button(
+                        {
+                            active = false
+                            noText()
+                            cls = { +"lazy-energy-source__battery" }
+                        },
+                    ).element.apply {
+                        addPreIcon(ItemStackTexture(ItemStack(EnergyRegistries.batteryItem.get())))
+                    }
+                    label(
+                        {
+                            text =
+                                Component.translatable(
+                                    "gui.lazy.energy_source.output_rate",
+                                    CompactLongFormatter.format(ENERGY_TRANSFER_LIMIT.toLong()),
+                                )
+                            cls = { +"lazy-energy-source__output" }
+                        },
+                    )
                 }
-            }
-
-        installIoPanel(root)
-
-        return ModularUI(
-            UI.of(
-                root,
-                StylesheetManager.MC,
-                stylesheet,
-                IoPanelUI.stylesheet,
-            ),
-            holder.player,
+            },
+            sideActions = { installIoPanel = IoPanelUI.addIoControl(this, model) },
+            install = { root -> installIoPanel(root) },
         )
     }
 

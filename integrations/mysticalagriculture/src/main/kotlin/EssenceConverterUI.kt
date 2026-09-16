@@ -4,7 +4,6 @@ import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.DataBindingBuilder
 import com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
-import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.column
 import com.lowdragmc.lowdraglib2.gui.ui.element
@@ -15,10 +14,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.button
 import com.lowdragmc.lowdraglib2.gui.ui.elements.itemSlot
 import com.lowdragmc.lowdraglib2.gui.ui.elements.label
 import com.lowdragmc.lowdraglib2.gui.ui.elements.withTooltips
-import com.lowdragmc.lowdraglib2.gui.ui.inventorySlots
 import com.lowdragmc.lowdraglib2.gui.ui.layout.pct
 import com.lowdragmc.lowdraglib2.gui.ui.row
-import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO
 import dev.vfyjxf.taffy.style.AlignContent
 import dev.vfyjxf.taffy.style.AlignItems
@@ -33,6 +30,7 @@ import rhx.lazy.core.io.IoPanelModel
 import rhx.lazy.core.io.IoPanelUI
 import rhx.lazy.core.lazyId
 import rhx.lazy.core.ui.CompactLongFormatter
+import rhx.lazy.core.ui.MachineScreenUI
 
 internal object EssenceConverterUI {
     private val stylesheet = lazyId("lss/essence_converter.lss")
@@ -48,147 +46,140 @@ internal object EssenceConverterUI {
         lateinit var confirmationLayer: UIElement
         lateinit var installIoPanel: (UIElement) -> Unit
 
-        val root =
-            element(
+        return MachineScreenUI.create(
+            player = holder.player,
+            title = Component.translatable("block.lazy.essence_converter"),
+            featureStylesheet = stylesheet,
+            additionalStylesheets = listOf(IoPanelUI.stylesheet),
+            workspace =
                 {
-                    cls = {
-                        +"panel_bg"
-                        +"lazy-essence-converter"
-                    }
-                },
-            ) {
-                label(
-                    {
-                        text = Component.translatable("block.lazy.essence_converter")
-                        cls = { +"lazy-essence-converter__title" }
-                    },
-                )
-                row(
-                    {
-                        cls = { +"lazy-essence-converter__status" }
-                    },
-                ) {
-                    amountDisplay =
-                        label(
-                            {
-                                cls = {
-                                    +"lazy-essence-converter__counter"
-                                    +"lazy-essence-converter__amount"
-                                }
-                            },
-                        ) {
-                            bind(componentBinding(model::amount))
-                        }.element
-                    remainderDisplay =
-                        label(
-                            {
-                                cls = {
-                                    +"lazy-essence-converter__counter"
-                                    +"lazy-essence-converter__remainder"
-                                }
-                            },
-                        ) {
-                            bind(componentBinding(model::remainder))
-                        }.element
-                }
-
-                row(
-                    {
-                        cls = { +"lazy-essence-converter__targets" }
-                    },
-                ) {
-                    EssenceTier.entries.forEach { tier ->
-                        val available = tier.isAvailable()
-                        targetButtons[tier] =
-                            button(
-                                {
-                                    active = available
-                                    noText()
-                                    cls = { +"lazy-essence-converter__icon-button" }
-                                    style = {
-                                        tooltips(
-                                            if (available) {
-                                                tier.createStack().hoverName
-                                            } else {
-                                                Component.translatable("gui.lazy.essence_converter.requires_agradditions")
-                                            },
-                                        )
-                                    }
-                                    onServerClick = { event ->
-                                        if (event.button == LEFT_MOUSE_BUTTON && model.isValid()) {
-                                            model.selectTarget(tier)
-                                        }
-                                    }
-                                },
-                            ).element.apply {
-                                addPreIcon(
-                                    ItemStackTexture(
-                                        if (available) tier.createStack() else ItemStack(Items.BARRIER),
-                                    ),
-                                )
-                            }
-                    }
-                }
-
-                row(
-                    {
-                        cls = { +"lazy-essence-converter__controls" }
-                    },
-                ) {
-                    inputSlot =
-                        itemSlot(
-                            {
-                                bind(model.inputHandler, 0)
-                                cls = { +"lazy-essence-converter__slot" }
-                            },
-                        ) {
-                            withTooltips()
-                            acceptQuickMove()
-                            asXeiRecipeIngredient(IngredientIO.INPUT)
-                        }.element.apply { setDisplay(false) }
-                    lockedInputSlot =
-                        button(
-                            {
-                                active = false
-                                noText()
-                                cls = {
-                                    +"lazy-essence-converter__icon-button"
-                                    +"lazy-essence-converter__locked-input"
-                                }
-                                style = {
-                                    tooltips(Component.translatable("gui.lazy.essence_converter.select_target"))
-                                }
-                            },
-                        ).element.apply {
-                            addPreIcon(ItemStackTexture(ItemStack(Items.BARRIER)))
-                        }
-                    row(
+                    column(
                         {
-                            cls = { +"lazy-essence-converter__actions" }
+                            cls = { +"lazy-essence-converter__workspace" }
                         },
                     ) {
-                        installIoPanel = IoPanelUI.addIoControl(this, model)
-                        clearButton =
-                            button(
-                                {
-                                    noText()
-                                    active = false
-                                    cls = { +"lazy-io__trigger" }
-                                    style = { tooltips(Component.translatable("gui.lazy.essence_converter.clear")) }
-                                    onClick = { confirmationLayer.setVisible(true) }
-                                },
-                            ).element.apply {
-                                addPreIcon(ItemStackTexture(ItemStack(Items.BARRIER)))
+                        row(
+                            {
+                                cls = { +"lazy-essence-converter__status" }
+                            },
+                        ) {
+                            amountDisplay =
+                                label(
+                                    {
+                                        cls = {
+                                            +"lazy-essence-converter__counter"
+                                            +"lazy-essence-converter__amount"
+                                        }
+                                    },
+                                ) {
+                                    bind(componentBinding(model::amount))
+                                }.element
+                            remainderDisplay =
+                                label(
+                                    {
+                                        cls = {
+                                            +"lazy-essence-converter__counter"
+                                            +"lazy-essence-converter__remainder"
+                                        }
+                                    },
+                                ) {
+                                    bind(componentBinding(model::remainder))
+                                }.element
+                        }
+
+                        row(
+                            {
+                                cls = { +"lazy-essence-converter__targets" }
+                            },
+                        ) {
+                            EssenceTier.entries.forEach { tier ->
+                                val available = tier.isAvailable()
+                                targetButtons[tier] =
+                                    button(
+                                        {
+                                            active = available
+                                            noText()
+                                            cls = { +"lazy-essence-converter__icon-button" }
+                                            style = {
+                                                tooltips(
+                                                    if (available) {
+                                                        tier.createStack().hoverName
+                                                    } else {
+                                                        Component.translatable("gui.lazy.essence_converter.requires_agradditions")
+                                                    },
+                                                )
+                                            }
+                                            onServerClick = { event ->
+                                                if (event.button == LEFT_MOUSE_BUTTON && model.isValid()) {
+                                                    model.selectTarget(tier)
+                                                }
+                                            }
+                                        },
+                                    ).element.apply {
+                                        addPreIcon(
+                                            ItemStackTexture(
+                                                if (available) tier.createStack() else ItemStack(Items.BARRIER),
+                                            ),
+                                        )
+                                    }
                             }
+                        }
+
+                        row(
+                            {
+                                cls = { +"lazy-essence-converter__controls" }
+                            },
+                        ) {
+                            inputSlot =
+                                itemSlot(
+                                    {
+                                        bind(model.inputHandler, 0)
+                                        cls = { +"lazy-essence-converter__slot" }
+                                    },
+                                ) {
+                                    withTooltips()
+                                    acceptQuickMove()
+                                    asXeiRecipeIngredient(IngredientIO.INPUT)
+                                }.element.apply { setDisplay(false) }
+                            lockedInputSlot =
+                                button(
+                                    {
+                                        active = false
+                                        noText()
+                                        cls = {
+                                            +"lazy-essence-converter__icon-button"
+                                            +"lazy-essence-converter__locked-input"
+                                        }
+                                        style = {
+                                            tooltips(Component.translatable("gui.lazy.essence_converter.select_target"))
+                                        }
+                                    },
+                                ).element.apply {
+                                    addPreIcon(ItemStackTexture(ItemStack(Items.BARRIER)))
+                                }
+                            row(
+                                {
+                                    cls = { +"lazy-essence-converter__actions" }
+                                },
+                            ) {
+                                clearButton =
+                                    button(
+                                        {
+                                            noText()
+                                            active = false
+                                            cls = { +"lazy-essence-converter__icon-button" }
+                                            style = { tooltips(Component.translatable("gui.lazy.essence_converter.clear")) }
+                                            onClick = { confirmationLayer.setVisible(true) }
+                                        },
+                                    ).element.apply {
+                                        addPreIcon(ItemStackTexture(ItemStack(Items.BARRIER)))
+                                    }
+                            }
+                        }
                     }
-                }
-
-                inventorySlots(
-                    {
-                        cls = { +"lazy-essence-converter__inventory" }
-                    },
-                )
-
+                },
+            sideActions = { installIoPanel = IoPanelUI.addIoControl(this, model) },
+            install = { root ->
                 confirmationLayer =
                     element(
                         {
@@ -234,25 +225,22 @@ internal object EssenceConverterUI {
                                 )
                             }
                         }
-                    }.element
-            }
+                    }
+                root.addChild(confirmationLayer)
 
-        targetButtons.forEach { (tier, button) ->
-            bindSelected(root, button) { model.targetTier() == tier }
-        }
-        bindTooltip(root, amountDisplay, model::amountTooltip)
-        bindTooltip(root, remainderDisplay, model::remainderTooltip)
-        bindInputAvailability(root, inputSlot, lockedInputSlot, model::hasTarget)
-        val hasContents = BindableValue(false)
-        hasContents.setDisplay(false)
-        hasContents.registerValueListener(clearButton::setActive)
-        hasContents.bind(booleanBinding(model::hasContents))
-        root.addChild(hasContents)
-        installIoPanel(root)
-
-        return ModularUI(
-            UI.of(root, StylesheetManager.MC, stylesheet, IoPanelUI.stylesheet),
-            holder.player,
+                targetButtons.forEach { (tier, button) ->
+                    bindSelected(root, button) { model.targetTier() == tier }
+                }
+                bindTooltip(root, amountDisplay, model::amountTooltip)
+                bindTooltip(root, remainderDisplay, model::remainderTooltip)
+                bindInputAvailability(root, inputSlot, lockedInputSlot, model::hasTarget)
+                val hasContents = BindableValue(false)
+                hasContents.setDisplay(false)
+                hasContents.registerValueListener(clearButton::setActive)
+                hasContents.bind(booleanBinding(model::hasContents))
+                root.addChild(hasContents)
+                installIoPanel(root)
+            },
         )
     }
 

@@ -24,8 +24,7 @@ import rhx.lazy.core.displayActionBar
 import rhx.lazy.core.lazyId
 import rhx.lazy.core.resource.ResourceKind
 import rhx.lazy.core.resource.ResourceVariant
-import rhx.lazy.core.ui.lazyModalDialog
-import rhx.lazy.core.ui.openLazyModal
+import rhx.lazy.core.ui.LazyModalDialog
 import rhx.lazy.integration.api.LazyInternalApi
 
 @LazyInternalApi
@@ -53,16 +52,16 @@ public object IoPanelUI {
         parent: UIContainer<*, *>,
         model: IoPanelModel,
     ): (UIElement) -> Unit {
-        val panel = createPanel(model, standalone = false)
-        val dialog = lazyModalDialog(panel.element, zIndex = 1)
+        val panel = createPanel(model)
+        val dialog = LazyModalDialog(panel.element, zIndex = 1)
 
         parent
             .button(
                 {
                     noText()
-                    cls = { +"lazy-io__trigger" }
+                    cls = { +"lazy-machine__side-action" }
                     style = { tooltips(Component.translatable("gui.lazy.io.open")) }
-                    onClick = { dialog.openLazyModal() }
+                    onClick = { dialog.showModal() }
                 },
             ).element
             .apply { addPreIcon(ItemStackTexture(ItemStack(Items.COMPARATOR))) }
@@ -75,23 +74,18 @@ public object IoPanelUI {
 
     /** Builds a whole screen out of the panel, for holders that configure IO and nothing else. */
     fun createStandaloneUI(model: IoPanelModel): ModularUI {
-        val panel = createPanel(model, standalone = true)
+        val panel = createPanel(model)
         panel.install(panel.element)
         return ModularUI(UI.of(panel.element, StylesheetManager.MC, stylesheet), model.player)
     }
 
-    private fun createPanel(
-        model: IoPanelModel,
-        standalone: Boolean,
-    ): Panel {
+    private fun createPanel(model: IoPanelModel): Panel {
         val view = PanelView(NetworkOutputProviders.all())
         val root =
             element(
                 {
                     cls = {
-                        if (standalone) {
-                            +"panel_bg"
-                        }
+                        +"panel_bg"
                         +"lazy-io__panel"
                     }
                 },

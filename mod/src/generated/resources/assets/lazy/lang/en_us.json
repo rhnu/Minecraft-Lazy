@@ -43,6 +43,7 @@
   "gui.lazy.buffer.items": "Items",
   "gui.lazy.buffer.summary": "Items %s / %s  ·  Fluids %s / %s mB",
   "gui.lazy.buffer.unavailable": "Buffer is no longer available",
+  "gui.lazy.energy_source.output_rate": "Output: %s FE/t",
   "gui.lazy.essence_converter.amount.tooltip": "Essence amount: %s / %s",
   "gui.lazy.essence_converter.clear": "Clear all stored essence",
   "gui.lazy.essence_converter.clear.accept": "Clear",

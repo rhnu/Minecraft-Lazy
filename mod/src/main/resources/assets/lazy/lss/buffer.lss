@@ -1,16 +1,8 @@
-.lazy-buffer {
-  width: 176;
-  height: 84;
-  padding-all: 7;
+.lazy-buffer__workspace {
+  width: 162;
+  height: 56;
   gap-row: 4;
-}
-
-.lazy-buffer__title {
-  width: 100%;
-  height: 10;
-  horizontal-align: left;
-  text-color: #404040;
-  text-shadow: false;
+  align-items: center;
 }
 
 .lazy-buffer__storage {
@@ -60,18 +52,6 @@
   width: 16;
   height: 16;
   padding-all: 1;
-}
-
-.lazy-buffer__toggle-button {
-  base-background: built-in(ui-mc:RECT_3);
-  hover-background: built-in(ui-mc:RECT_3) color(#dddddd);
-  pressed-background: built-in(ui-mc:RECT_BORDER);
-}
-
-.lazy-buffer__icon-button--enabled {
-  base-background: built-in(ui-mc:RECT_BORDER);
-  hover-background: built-in(ui-mc:RECT_BORDER) color(#dddddd);
-  pressed-background: built-in(ui-mc:RECT_3);
 }
 
 .lazy-buffer__confirmation-layer {

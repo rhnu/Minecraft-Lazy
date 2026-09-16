@@ -4,7 +4,6 @@ import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType
 import com.lowdragmc.lowdraglib2.gui.sync.bindings.impl.DataBindingBuilder
 import com.lowdragmc.lowdraglib2.gui.texture.ItemStackTexture
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI
-import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.column
 import com.lowdragmc.lowdraglib2.gui.ui.element
@@ -17,7 +16,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.label
 import com.lowdragmc.lowdraglib2.gui.ui.elements.withTooltips
 import com.lowdragmc.lowdraglib2.gui.ui.layout.pct
 import com.lowdragmc.lowdraglib2.gui.ui.row
-import com.lowdragmc.lowdraglib2.gui.ui.style.StylesheetManager
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO
 import dev.vfyjxf.taffy.style.AlignContent
 import dev.vfyjxf.taffy.style.AlignItems
@@ -31,6 +29,7 @@ import rhx.lazy.core.blockEntityOrNull
 import rhx.lazy.core.io.IoPanelModel
 import rhx.lazy.core.io.IoPanelUI
 import rhx.lazy.core.lazyId
+import rhx.lazy.core.ui.MachineScreenUI
 import rhx.lazy.core.ui.largeItemSlot
 
 internal object BufferUI {
@@ -42,101 +41,99 @@ internal object BufferUI {
         lateinit var installIoPanel: (UIElement) -> Unit
         val model = BufferUiModel(holder)
 
-        val root =
-            element(
+        return MachineScreenUI.create(
+            player = holder.player,
+            title = Component.translatable("block.lazy.buffer"),
+            featureStylesheet = stylesheet,
+            additionalStylesheets = listOf(IoPanelUI.stylesheet),
+            workspace =
                 {
-                    cls = {
-                        +"panel_bg"
-                        +"lazy-buffer"
-                    }
-                },
-            ) {
-                label(
-                    {
-                        text = Component.translatable("block.lazy.buffer")
-                        cls = { +"lazy-buffer__title" }
-                    },
-                )
-
-                row(
-                    {
-                        cls = { +"lazy-buffer__storage" }
-                    },
-                ) {
                     column(
                         {
-                            cls = { +"lazy-buffer__items" }
+                            cls = { +"lazy-buffer__workspace" }
                         },
                     ) {
-                        repeat(ITEM_ROW_COUNT) { rowIndex ->
-                            row(
+                        row(
+                            {
+                                cls = { +"lazy-buffer__storage" }
+                            },
+                        ) {
+                            column(
                                 {
-                                    cls = { +"lazy-buffer__item-row" }
+                                    cls = { +"lazy-buffer__items" }
                                 },
                             ) {
-                                repeat(ITEM_SLOTS_PER_ROW) { columnIndex ->
-                                    val slot = rowIndex * ITEM_SLOTS_PER_ROW + columnIndex
-                                    largeItemSlot(
-                                        model.itemHandler,
-                                        slot,
-                                        countProvider = { model.itemCount(slot) },
-                                        spec = {
-                                            cls = { +"lazy-buffer__item-slot" }
+                                repeat(ITEM_ROW_COUNT) { rowIndex ->
+                                    row(
+                                        {
+                                            cls = { +"lazy-buffer__item-row" }
+                                        },
+                                    ) {
+                                        repeat(ITEM_SLOTS_PER_ROW) { columnIndex ->
+                                            val slot = rowIndex * ITEM_SLOTS_PER_ROW + columnIndex
+                                            largeItemSlot(
+                                                model.itemHandler,
+                                                slot,
+                                                countProvider = { model.itemCount(slot) },
+                                                spec = {
+                                                    cls = { +"lazy-buffer__item-slot" }
+                                                },
+                                            ) {
+                                                withTooltips()
+                                                acceptQuickMove()
+                                                asXeiRecipeIngredient(IngredientIO.NONE)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            row(
+                                {
+                                    cls = { +"lazy-buffer__fluids" }
+                                },
+                            ) {
+                                repeat(BufferBlockEntity.FLUID_TANK_COUNT) { tank ->
+                                    fluidSlot(
+                                        {
+                                            capacity = BufferBlockEntity.FLUID_TANK_CAPACITY
+                                            allowClickFilled = false
+                                            allowClickDrained = false
+                                            bind(model.fluidHandler, tank)
+                                            cls = { +"lazy-buffer__fluid" }
                                         },
                                     ) {
                                         withTooltips()
-                                        acceptQuickMove()
                                         asXeiRecipeIngredient(IngredientIO.NONE)
                                     }
                                 }
                             }
                         }
-                    }
 
-                    row(
-                        {
-                            cls = { +"lazy-buffer__fluids" }
-                        },
-                    ) {
-                        repeat(BufferBlockEntity.FLUID_TANK_COUNT) { tank ->
-                            fluidSlot(
-                                {
-                                    capacity = BufferBlockEntity.FLUID_TANK_CAPACITY
-                                    allowClickFilled = false
-                                    allowClickDrained = false
-                                    bind(model.fluidHandler, tank)
-                                    cls = { +"lazy-buffer__fluid" }
-                                },
-                            ) {
-                                withTooltips()
-                                asXeiRecipeIngredient(IngredientIO.NONE)
-                            }
-                        }
-                    }
-                }
-
-                row(
-                    {
-                        cls = { +"lazy-buffer__actions" }
-                    },
-                ) {
-                    installIoPanel = IoPanelUI.addIoControl(this, model)
-                    clearButton =
-                        button(
+                        row(
                             {
-                                noText()
-                                active = false
-                                cls = { +"lazy-buffer__icon-button" }
-                                style = {
-                                    tooltips(Component.translatable("gui.lazy.buffer.clear"))
-                                }
-                                onClick = { confirmationLayer.setVisible(true) }
+                                cls = { +"lazy-buffer__actions" }
                             },
-                        ).element.apply {
-                            addPreIcon(ItemStackTexture(ItemStack(Items.BARRIER)))
+                        ) {
+                            clearButton =
+                                button(
+                                    {
+                                        noText()
+                                        active = false
+                                        cls = { +"lazy-buffer__icon-button" }
+                                        style = {
+                                            tooltips(Component.translatable("gui.lazy.buffer.clear"))
+                                        }
+                                        onClick = { confirmationLayer.setVisible(true) }
+                                    },
+                                ).element.apply {
+                                    addPreIcon(ItemStackTexture(ItemStack(Items.BARRIER)))
+                                }
                         }
-                }
-
+                    }
+                },
+            sideActions = { installIoPanel = IoPanelUI.addIoControl(this, model) },
+            install = { root ->
                 confirmationLayer =
                     element(
                         {
@@ -201,26 +198,18 @@ internal object BufferUI {
                                 )
                             }
                         }
-                    }.element
-            }
+                    }
+                root.addChild(confirmationLayer)
 
-        val hasContents = BindableValue(false)
-        hasContents.setDisplay(false)
-        hasContents.registerValueListener(clearButton::setActive)
-        hasContents.bind(
-            booleanBinding(model::hasContents),
-        )
-        root.addChild(hasContents)
-        installIoPanel(root)
-
-        return ModularUI(
-            UI.of(
-                root,
-                StylesheetManager.MC,
-                stylesheet,
-                IoPanelUI.stylesheet,
-            ),
-            holder.player,
+                val hasContents = BindableValue(false)
+                hasContents.setDisplay(false)
+                hasContents.registerValueListener(clearButton::setActive)
+                hasContents.bind(
+                    booleanBinding(model::hasContents),
+                )
+                root.addChild(hasContents)
+                installIoPanel(root)
+            },
         )
     }
 

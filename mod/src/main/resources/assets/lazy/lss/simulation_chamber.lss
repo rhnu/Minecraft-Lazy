@@ -1,19 +1,3 @@
-.lazy-simulation {
-  width: 176;
-  height: 188;
-  padding-all: 7;
-  gap-row: 0;
-  align-items: center;
-}
-
-.lazy-simulation__title {
-  width: 162;
-  height: 10;
-  horizontal-align: left;
-  text-color: #404040;
-  text-shadow: false;
-}
-
 .lazy-simulation__machine {
   width: 162;
   height: 64;
@@ -42,11 +26,7 @@
   height: 16;
 }
 
-/*
- * Tool row. Its 16 + 4 + 90 + 4 + 16 span matches the processing row exactly, so the IO trigger
- * lands under the output multiplier icon and the pending warning under the speed one, while the
- * three slots stay centred inside the 90 wide middle section.
- */
+/* Its 16 + 4 + 90 + 4 + 16 span matches the processing row above. */
 .lazy-simulation__tools {
   width: 162;
   height: 18;
@@ -69,19 +49,12 @@
   padding-all: 1;
 }
 
+.lazy-simulation__icon-spacer {
+  width: 16;
+  height: 16;
+}
+
 .lazy-simulation__slot {
   width: 18;
   height: 18;
-}
-
-.lazy-simulation__inventory-title {
-  width: 162;
-  height: 11;
-  text-color: #404040;
-  text-shadow: false;
-}
-
-.lazy-simulation__inventory {
-  width: 162;
-  height: 77;
 }
