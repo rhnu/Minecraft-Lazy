@@ -1,3 +1,4 @@
+import rhx.lazy.buildlogic.IntegrationDataGen
 import rhx.lazy.buildlogic.IntegrationOwner
 import rhx.lazy.buildlogic.IntegrationSide
 
@@ -10,7 +11,7 @@ lazyIntegration {
     owner.set(IntegrationOwner.JEI)
     side.set(IntegrationSide.CLIENT)
     requiredMod("jei", "jei_version_range")
-    dataGen.set(true)
+    dataGen.set(IntegrationDataGen.CONTRIBUTION)
 }
 
 dependencies {

@@ -1,3 +1,5 @@
+import rhx.lazy.buildlogic.IntegrationDataGen
+
 plugins {
     id("lazy.integration")
 }
@@ -5,7 +7,7 @@ plugins {
 lazyIntegration {
     id.set("beyonddimensions")
     requiredMod("beyonddimensions", "beyond_dimensions_version_range")
-    dataGen.set(true)
+    dataGen.set(IntegrationDataGen.CONTRIBUTION)
 }
 
 dependencies {

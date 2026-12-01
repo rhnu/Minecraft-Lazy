@@ -9,7 +9,6 @@ import org.gradle.api.attributes.Attribute
 import org.gradle.api.attributes.Category
 import org.gradle.api.attributes.Usage
 import org.gradle.api.plugins.JavaPluginExtension
-import org.gradle.api.plugins.ExtraPropertiesExtension
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.Test
 import org.gradle.jvm.toolchain.JavaLanguageVersion
@@ -117,12 +116,25 @@ public class LazyIntegrationPlugin : Plugin<Project> {
                 isCanBeConsumed = false
                 isCanBeResolved = false
             }
+        val optionalRuntime =
+            project.configurations.create("integrationOptionalRuntime") {
+                isCanBeConsumed = false
+                isCanBeResolved = false
+            }
         project.configurations.create("integrationRuntimeElements") {
+            isCanBeConsumed = true
+            isCanBeResolved = false
+            extendsFrom(integrationRuntime, optionalRuntime)
+            attributes.attribute(Category.CATEGORY_ATTRIBUTE, project.objects.named(Category.LIBRARY))
+            attributes.attribute(Usage.USAGE_ATTRIBUTE, project.objects.named(Usage.JAVA_RUNTIME))
+        }
+        project.configurations.create("integrationRequiredRuntimeElements") {
             isCanBeConsumed = true
             isCanBeResolved = false
             extendsFrom(integrationRuntime)
             attributes.attribute(Category.CATEGORY_ATTRIBUTE, project.objects.named(Category.LIBRARY))
             attributes.attribute(Usage.USAGE_ATTRIBUTE, project.objects.named(Usage.JAVA_RUNTIME))
+            attributes.attribute(Attribute.of("rhx.lazy.runtime.scope", String::class.java), "required")
         }
 
         val extension = project.extensions.create("lazyIntegration", LazyIntegrationExtension::class.java)
@@ -131,11 +143,15 @@ public class LazyIntegrationPlugin : Plugin<Project> {
                 integrationId.set(extension.id)
                 owner.set(extension.owner.map { value -> value.name })
                 side.set(extension.side.map { value -> value.name })
-                requiredMods.set(extension.requiredMods)
-                optionalMods.set(extension.optionalMods)
+                requiredMods.set(extension.requiredMods.map { mods -> mods.map(IntegrationModRequirement::toRecord) })
+                optionalMods.set(
+                    extension.optionalMods.zip(extension.side) { mods, side ->
+                        mods.map { mod -> "${mod.toRecord()}|${mod.metadataSide(side)}" }
+                    },
+                )
                 integrationDependencies.set(extension.integrationDependencies)
                 mixinConfigs.set(extension.mixinConfigs)
-                dataGen.set(extension.dataGen)
+                dataGen.set(extension.dataGen.map { value -> value.name })
                 outputFile.set(project.layout.buildDirectory.file("integration/descriptor.json"))
             }
 
@@ -152,9 +168,10 @@ public class LazyIntegrationPlugin : Plugin<Project> {
         }
 
         project.afterEvaluate {
-            val integrationId = extension.id.get()
+            val descriptor = extension.descriptor()
+            val integrationId = descriptor.id
             require(integrationId.matches(Regex("[a-z0-9_.-]+"))) { "Invalid Lazy integration id: $integrationId" }
-            val mixinConfigs = extension.mixinConfigs.get()
+            val mixinConfigs = descriptor.mixinConfigs
             require(mixinConfigs.distinct().size == mixinConfigs.size) {
                 "Integration '$integrationId' declares duplicate Mixin configs: $mixinConfigs"
             }
@@ -169,38 +186,14 @@ public class LazyIntegrationPlugin : Plugin<Project> {
                     "Integration '$integrationId' Mixin config does not exist: src/main/resources/$path"
                 }
             }
-            val bridgeName =
-                integrationId.split('-', '_', '.').joinToString("") { part -> part.replaceFirstChar(Char::uppercaseChar) }
-            project.extensions.getByType(ExtraPropertiesExtension::class.java).set(
-                "lazy.integration.catalogRecord",
-                listOf(
-                    integrationId,
-                    extension.owner.get().name,
-                    extension.side.get().name,
-                    extension.requiredMods.get().joinToString(","),
-                    extension.integrationDependencies.get().joinToString(","),
-                    extension.dataGen.get().toString(),
-                    "rhx.lazy.generated.integration.${integrationId.replace('-', '_').replace('.', '_')}." +
-                        "${bridgeName}IntegrationBridge",
-                ).joinToString("~"),
-            )
-            project.extensions.getByType(ExtraPropertiesExtension::class.java).set(
-                "lazy.integration.metadataRecords",
-                (extension.requiredMods.get() + extension.optionalMods.get()).joinToString("\n") { mod ->
-                    "$integrationId~${extension.side.get().name}~$mod"
-                },
-            )
-            project.extensions.getByType(ExtraPropertiesExtension::class.java).set(
-                "lazy.integration.mixinConfigs",
-                mixinConfigs.joinToString(","),
-            )
             project.extensions.configure<KspExtension> {
+                val requiredMods = descriptor.requiredMods.joinToString(",", transform = IntegrationModRequirement::toRecord)
                 arg("lazy.integration.id", integrationId)
-                arg("lazy.integration.owner", extension.owner.get().name)
-                arg("lazy.integration.side", extension.side.get().name)
-                arg("lazy.integration.requiredMods", extension.requiredMods.get().joinToString(","))
-                arg("lazy.integration.dependencies", extension.integrationDependencies.get().joinToString(","))
-                arg("lazy.integration.dataGen", extension.dataGen.get().toString())
+                arg("lazy.integration.owner", descriptor.owner.name)
+                arg("lazy.integration.side", descriptor.side.name)
+                arg("lazy.integration.requiredMods", requiredMods)
+                arg("lazy.integration.dependencies", descriptor.dependencies.joinToString(","))
+                arg("lazy.integration.dataGen", (descriptor.dataGen != IntegrationDataGen.NONE).toString())
             }
         }
 

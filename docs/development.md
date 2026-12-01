@@ -79,10 +79,10 @@ Integration 运行任务可通过 `-Plazy.integrations=<ids>` 选择子集。有
 
 新增或修改 Integration 时：
 
-1. 在对应模块声明 `lazyIntegration` descriptor 与 partner 依赖。
+1. 在对应模块声明 `lazyIntegration` descriptor，并通过 `integrationRuntime` 声明开发启动所需的模组依赖。
 2. 使用 `integration-api` context 实现所需生命周期。
 3. 将第三方类型限制在该 Integration 的源码边界内。
-4. 通过生成 bridge/catalog 接入 `mod`，并为 DataGen 明确声明参与状态。
+4. 通过生成 bridge/catalog 接入 `mod`，按 Provider 对 partner API 和 Integration 注册项的需求声明 DataGen 模式。
 5. 测试模块自身行为以及依赖图能够被聚合校验。
 
 生命周期模型与第三方发现入口见 [Integration 生命周期规格](spec/integration-lifecycles.md)。

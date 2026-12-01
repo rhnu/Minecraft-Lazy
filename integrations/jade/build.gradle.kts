@@ -1,3 +1,4 @@
+import rhx.lazy.buildlogic.IntegrationDataGen
 import rhx.lazy.buildlogic.IntegrationOwner
 
 plugins {
@@ -9,7 +10,7 @@ lazyIntegration {
     owner.set(IntegrationOwner.JADE)
     requiredMod("jade", "jade_version_range")
     optionalMod("mysticalagriculture", "mystical_agriculture_version_range")
-    dataGen.set(true)
+    dataGen.set(IntegrationDataGen.CONTRIBUTION)
 }
 
 dependencies {

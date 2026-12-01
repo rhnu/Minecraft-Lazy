@@ -10,4 +10,5 @@ lazyIntegration {
 dependencies {
     compileOnly(libs.baubley.heart.canisters)
     add("integrationRuntime", libs.baubley.heart.canisters)
+    add("integrationRuntime", libs.curios.runtime)
 }

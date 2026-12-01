@@ -1,3 +1,6 @@
+import rhx.lazy.buildlogic.IntegrationDataGen
+import rhx.lazy.buildlogic.IntegrationSide
+
 plugins {
     id("lazy.integration")
 }
@@ -5,8 +8,8 @@ plugins {
 lazyIntegration {
     id.set("mekanism")
     requiredMod("mekanism", "mekanism_version_range")
-    optionalMod("jei", "jei_version_range")
-    dataGen.set(true)
+    optionalMod("jei", "jei_version_range", IntegrationSide.CLIENT)
+    dataGen.set(IntegrationDataGen.CONTRIBUTION)
 }
 
 dependencies {

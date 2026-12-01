@@ -191,11 +191,13 @@ private class LazyIntegrationProcessor(
                 logger.error("DataGen contribution must declare exactly one gatherData function", contribution)
             }
         }
+        val bootstrap = orderedDescriptors(options[OPTION_DATAGEN_BOOTSTRAP].orEmpty()) ?: return
+        generateCommonCatalog(bootstrap, GENERATED_DATAGEN_PACKAGE, requireAll = true)
         val sourceFiles = contributions.mapNotNull(KSClassDeclaration::containingFile).distinct()
         codeGenerator
             .createNewFile(
                 Dependencies(true, *sourceFiles.toTypedArray()),
-                "rhx.lazy.generated.datagen",
+                GENERATED_DATAGEN_PACKAGE,
                 "GeneratedDataGenCatalog",
             ).bufferedWriter()
             .use { writer ->
@@ -215,6 +217,27 @@ private class LazyIntegrationProcessor(
         resolver: Resolver,
         catalogSpec: String,
     ) {
+        val descriptors = orderedDescriptors(catalogSpec) ?: return
+        val bridges =
+            descriptors.associateWith { descriptor ->
+                resolver.getClassDeclarationByName(resolver.getKSNameFromString(descriptor.bridgeClass)).also { declaration ->
+                    if (declaration == null) logger.error("Missing generated bridge ${descriptor.bridgeClass}")
+                }
+            }
+        val commonDescriptors = descriptors.filter { descriptor -> descriptor.owner == "LAZY" && descriptor.side == "BOTH" }
+        commonDescriptors.forEach { descriptor ->
+            if (bridges[descriptor]?.hasFunction("createCommon") != true) {
+                logger.error("Bridge ${descriptor.bridgeClass} does not expose a common integration entrypoint")
+            }
+        }
+        val clientDescriptors = descriptors.filter { descriptor -> bridges[descriptor]?.hasFunction("createClient") == true }
+
+        generateCommonCatalog(commonDescriptors, GENERATED_CATALOG_PACKAGE)
+        generateClientCatalog(clientDescriptors)
+        generateIntegrationManifest(descriptors)
+    }
+
+    private fun orderedDescriptors(catalogSpec: String): List<IntegrationDescriptor>? {
         val descriptors =
             catalogSpec
                 .lineSequence()
@@ -229,7 +252,7 @@ private class LazyIntegrationProcessor(
                 )
             } catch (exception: IllegalArgumentException) {
                 logger.error(exception.message.orEmpty())
-                return
+                return null
             }
 
         descriptors.forEach { descriptor ->
@@ -248,34 +271,19 @@ private class LazyIntegrationProcessor(
             }
         }
 
-        val bridges =
-            descriptors.associateWith { descriptor ->
-                resolver.getClassDeclarationByName(resolver.getKSNameFromString(descriptor.bridgeClass)).also { declaration ->
-                    if (declaration == null) logger.error("Missing generated bridge ${descriptor.bridgeClass}")
-                }
-            }
-        val orderedDescriptors = order.map(byId::getValue)
-        val commonDescriptors =
-            orderedDescriptors.filter { descriptor -> descriptor.owner == "LAZY" && descriptor.side == "BOTH" }
-        commonDescriptors.forEach { descriptor ->
-            if (bridges[descriptor]?.hasFunction("createCommon") != true) {
-                logger.error("Bridge ${descriptor.bridgeClass} does not expose a common integration entrypoint")
-            }
-        }
-        val clientDescriptors =
-            orderedDescriptors.filter { descriptor -> bridges[descriptor]?.hasFunction("createClient") == true }
-
-        generateCommonCatalog(commonDescriptors)
-        generateClientCatalog(clientDescriptors)
-        generateIntegrationManifest(orderedDescriptors)
+        return order.map(byId::getValue)
     }
 
-    private fun generateCommonCatalog(descriptors: List<IntegrationDescriptor>) {
+    private fun generateCommonCatalog(
+        descriptors: List<IntegrationDescriptor>,
+        outputPackage: String,
+        requireAll: Boolean = false,
+    ) {
         codeGenerator
-            .createNewFile(Dependencies(true), GENERATED_CATALOG_PACKAGE, "GeneratedCommonIntegrationCatalog")
+            .createNewFile(Dependencies(true), outputPackage, "GeneratedCommonIntegrationCatalog")
             .bufferedWriter()
             .use { writer ->
-                writer.appendLine("package $GENERATED_CATALOG_PACKAGE")
+                writer.appendLine("package $outputPackage")
                 writer.appendLine()
                 writer.appendLine("public object GeneratedCommonIntegrationCatalog {")
                 writer.appendLine("    private data class Entry(")
@@ -312,6 +320,12 @@ private class LazyIntegrationProcessor(
                 writer.appendLine()
                 writer.appendLine("    private fun activeEntries(loadedMods: Set<String>): List<Entry> {")
                 writer.appendLine("        val active = entries.filter { entry -> loadedMods.containsAll(entry.requiredMods) }")
+                if (requireAll) {
+                    writer.appendLine("        val missing = (entries - active.toSet()).associate { entry ->")
+                    writer.appendLine("            entry.id to (entry.requiredMods - loadedMods)")
+                    writer.appendLine("        }")
+                    writer.appendLine("        check(missing.isEmpty()) { \"DataGen integrations are missing required mods: \$missing\" }")
+                }
                 writer.appendLine("        val activeIds = active.mapTo(mutableSetOf()) { entry -> entry.id }")
                 writer.appendLine("        check(active.all { entry -> activeIds.containsAll(entry.dependencies) }) {")
                 writer.appendLine("            \"Active integration set violates its generated dependency closure\"")
@@ -492,7 +506,9 @@ private class LazyIntegrationProcessor(
         const val OPTION_DATAGEN = "lazy.integration.dataGen"
         const val OPTION_CATALOG = "lazy.integration.catalog"
         const val OPTION_DATAGEN_CATALOG = "lazy.datagen.integrations"
+        const val OPTION_DATAGEN_BOOTSTRAP = "lazy.datagen.bootstrap"
         const val GENERATED_CATALOG_PACKAGE = "rhx.lazy.generated.integration.catalog"
         const val GENERATED_CLIENT_CATALOG_PACKAGE = "rhx.lazy.generated.integration.client"
+        const val GENERATED_DATAGEN_PACKAGE = "rhx.lazy.generated.datagen"
     }
 }

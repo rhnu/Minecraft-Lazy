@@ -1,3 +1,5 @@
+import rhx.lazy.buildlogic.IntegrationDataGen
+
 plugins {
     id("lazy.integration")
 }
@@ -5,7 +7,7 @@ plugins {
 lazyIntegration {
     id.set("curios")
     requiredMod("curios", "curios_version_range")
-    dataGen.set(true)
+    dataGen.set(IntegrationDataGen.PARTNER)
 }
 
 dependencies {

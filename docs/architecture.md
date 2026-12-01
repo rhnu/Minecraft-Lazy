@@ -42,7 +42,7 @@ Integration 的声明、生成和安装形成一条编译期可追踪链路：
 | 模块编译 | 入口实现与 KSP 注解 | 可访问模块内部实现的 bridge |
 | 聚合编译 | 所有 descriptor | 已校验依赖图与 common/client catalog |
 | 运行时 | catalog 与已安装模组 | 按依赖顺序安装满足条件的入口 |
-| DataGen | contribution catalog | 只加载参与当前生成任务的贡献 |
+| DataGen | contribution catalog 与声明需要的 Integration 闭包 | 执行贡献并按需装配 partner 和 common 注册入口 |
 
 依赖图必须在配置或编译阶段完成闭包、side 与循环校验。第三方拥有入口生命周期的集成仍保持模块隔离，其发现方式见 [Integration 生命周期规格](spec/integration-lifecycles.md)。
 

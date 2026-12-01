@@ -10,12 +10,16 @@
 | owner | 决定入口由 Lazy 还是第三方框架安装 |
 | side | 控制 catalog、运行任务和类加载边界 |
 | required mods | 决定 Integration 是否可安装 |
-| optional mods | 描述可用但不构成安装前提的能力 |
+| optional mods | 描述可选能力及其生效侧别，未指定时沿用 Integration 侧别 |
 | Integration 依赖 | 形成拓扑安装与运行选择闭包 |
 | Mixin config | 声明由该 Integration 独占的条件类变换资源 |
 | DataGen 状态 | 约束 contribution 与生成运行环境 |
 
-版本范围引用由构建配置解析；本文不复制模组列表和版本。
+版本范围引用由构建配置解析。同一模组被多个 Integration 使用时，发布元数据合并各声明的侧别。专属客户端能力使用 `CLIENT`，以免对应版本范围影响专服启动。
+
+## 开发运行依赖
+
+`integrationRuntime` 声明 partner 和启动它所需的模组。部分模组的发布坐标不会传递 Minecraft 模组依赖，此时由使用它的 Integration 在此补齐依赖。`integrationOptionalRuntime` 为完整开发环境添加可选模组。两者只用于配置开发运行环境，Integration 的安装仍由实际加载的模组决定。
 
 ## Lazy 拥有的入口
 
@@ -48,7 +52,7 @@ KSP 在模块内验证入口与 descriptor 一致，并生成能访问 `internal
 | owner | 生命周期责任 | Lazy 保留的责任 |
 | --- | --- | --- |
 | Jade | HUD plugin 的公共与客户端注册 | 模块隔离、side 安全、数据快照与 DataGen 声明 |
-| JEI | recipe/category plugin 回调 | 模块隔离、客户端约束与生成发现文件 |
+| JEI | 通过框架注解发现 recipe/category plugin 并触发回调 | 模块隔离与客户端约束 |
 | KubeJS | plugin 与脚本绑定回调 | 模块隔离、依赖条件与生成发现文件 |
 
 owner 是入口所有权，不改变第三方类型只能留在对应 Integration 模块的边界。
@@ -74,7 +78,13 @@ Jade 已能表达的通用 capability 信息不由 Lazy 重复实现。自定义
 | Provider 只在 DataGen 模块执行 | DataGen catalog 与模块边界 |
 | partner holder 只在 Provider 阶段解析 | contribution 实现 |
 
-DataGen 运行环境由参与闭包派生，不在 `datagen` 中维护另一份 Integration 清单。
+| DataGen 模式 | 生成运行环境 |
+| --- | --- |
+| `CONTRIBUTION` | 执行贡献，适用于纯翻译等无需加载 partner 的 Provider |
+| `PARTNER` | 加入 Integration 和其闭包的必需运行模组，适用于使用 partner API 的 Provider |
+| `COMMON` | 在 `PARTNER` 的环境中按依赖顺序执行 common 配置与注册，适用于需要 Integration 注册项的 Provider |
+
+生成运行使用必需运行模组，可选运行模组用于完整开发 profile。上述模式均要求声明对应 contribution，默认 `NONE`。
 
 ## 失败与诊断
 

@@ -2,7 +2,10 @@ import com.google.devtools.ksp.gradle.KspExtension
 import org.gradle.api.attributes.Attribute
 import org.gradle.jvm.tasks.Jar
 import org.slf4j.event.Level
+import rhx.lazy.buildlogic.IntegrationSide
 import rhx.lazy.buildlogic.ValidateIntegrationManifest
+import rhx.lazy.buildlogic.integrationClosure
+import rhx.lazy.buildlogic.loadIntegrationProjects
 
 plugins {
     id("lazy.mod")
@@ -10,8 +13,10 @@ plugins {
 }
 
 val modId = providers.gradleProperty("mod_id").get()
-val integrationProjects = project(":integrations").subprojects.sortedBy { integrationProject -> integrationProject.path }
-val bundledProjects = listOf(project(":integration-api"), project(":runtime")) + integrationProjects
+val coreProjects = listOf(project(":integration-api"), project(":runtime"))
+coreProjects.forEach { evaluationDependsOn(it.path) }
+val integrations = loadIntegrationProjects()
+val bundledProjects = coreProjects + integrations.values.map { it.project }
 
 version = providers.gradleProperty("mod_version").get()
 group = providers.gradleProperty("mod_group_id").get()
@@ -55,46 +60,8 @@ configurations.named(serverIntegrationsRun.runtimeOnlyConfigurationName) {
 }
 configurations.runtimeClasspath { extendsFrom(localRuntime) }
 
-bundledProjects.forEach { evaluationDependsOn(it.path) }
-
 val integrationCatalogSpec =
-    integrationProjects.joinToString("\n") { integrationProject ->
-        integrationProject.extensions.extraProperties.get("lazy.integration.catalogRecord").toString()
-    }
-
-data class IntegrationCatalogRecord(
-    val id: String,
-    val owner: String,
-    val side: String,
-    val requiredMods: List<String>,
-    val dependencies: List<String>,
-    val dataGen: Boolean,
-    val bridgeClass: String,
-)
-
-val integrationCatalogRecords =
-    integrationCatalogSpec.lineSequence().filter(String::isNotBlank).associate { record ->
-        val fields = record.split('~')
-        require(fields.size == 7) { "Malformed integration catalog record: $record" }
-        val parsed =
-            IntegrationCatalogRecord(
-                id = fields[0],
-                owner = fields[1],
-                side = fields[2],
-                requiredMods = fields[3].split(',').filter(String::isNotBlank),
-                dependencies = fields[4].split(',').filter(String::isNotBlank),
-                dataGen = fields[5].toBooleanStrict(),
-                bridgeClass = fields[6],
-            )
-        parsed.id to parsed
-    }
-val integrationProjectsById =
-    integrationProjects.associateBy { integrationProject ->
-        integrationProject.extensions.extraProperties
-            .get("lazy.integration.catalogRecord")
-            .toString()
-            .substringBefore('~')
-    }
+    integrations.values.joinToString("\n") { it.descriptor.toCatalogRecord() }
 
 data class IntegrationMixinRecord(
     val integrationId: String,
@@ -103,25 +70,9 @@ data class IntegrationMixinRecord(
 )
 
 val integrationMixinRecords =
-    integrationProjects.flatMap { integrationProject ->
-        val integrationId =
-            integrationProject.extensions.extraProperties
-                .get("lazy.integration.catalogRecord")
-                .toString()
-                .substringBefore('~')
-        val requiredModIds =
-            integrationCatalogRecords
-                .getValue(integrationId)
-                .requiredMods
-                .map { requirement -> requirement.substringBefore('|') }
-                .distinct()
-                .sorted()
-        integrationProject.extensions.extraProperties
-            .get("lazy.integration.mixinConfigs")
-            .toString()
-            .split(',')
-            .filter(String::isNotBlank)
-            .map { config -> IntegrationMixinRecord(integrationId, config, requiredModIds) }
+    integrations.values.flatMap { (_, descriptor) ->
+        val requiredModIds = descriptor.requiredMods.map { it.id }.distinct().sorted()
+        descriptor.mixinConfigs.map { config -> IntegrationMixinRecord(descriptor.id, config, requiredModIds) }
     }
 
 val duplicateMixinConfigs = integrationMixinRecords.groupBy(IntegrationMixinRecord::config).filterValues { it.size > 1 }
@@ -130,31 +81,19 @@ require(duplicateMixinConfigs.isEmpty()) {
         duplicateMixinConfigs.mapValues { (_, records) -> records.map(IntegrationMixinRecord::integrationId) }
 }
 
-val integrationMetadataRecords =
-    integrationProjects
-        .flatMap { integrationProject ->
-            integrationProject.extensions.extraProperties
-                .get("lazy.integration.metadataRecords")
-                .toString()
-                .lineSequence()
-                .filter(String::isNotBlank)
-                .toList()
-        }.map { record ->
-            val fields = record.split('~')
-            require(fields.size == 3) { "Malformed integration metadata record: $record" }
-            val integrationId = fields[0]
-            val integrationSide = fields[1]
-            val modFields = fields[2].split('|')
-            require(modFields.size == 2) { "Malformed integration mod constraint: ${fields[2]}" }
-            IntegrationMetadataRecord(integrationId, integrationSide, modFields[0], modFields[1])
-        }
-
 data class IntegrationMetadataRecord(
     val integrationId: String,
-    val side: String,
+    val side: IntegrationSide,
     val modId: String,
     val versionProperty: String,
 )
+
+val integrationMetadataRecords =
+    integrations.values.flatMap { (_, descriptor) ->
+        (descriptor.requiredMods + descriptor.optionalMods).map { mod ->
+            IntegrationMetadataRecord(descriptor.id, mod.metadataSide(descriptor.side), mod.id, mod.versionRef)
+        }
+    }
 
 extensions.configure<KspExtension> {
     arg("lazy.integration.catalog", integrationCatalogSpec)
@@ -207,26 +146,14 @@ neoForge {
     }
 }
 
-val knownIntegrations = integrationCatalogRecords.keys
+val knownIntegrations = integrations.keys
 val requestedIntegrationProperty = providers.gradleProperty("lazy.integrations").orNull
 val requestedIntegrations =
     requestedIntegrationProperty?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)?.toSet() ?: knownIntegrations
-val unknownIntegrations = requestedIntegrations - knownIntegrations
-require(unknownIntegrations.isEmpty()) {
-    "Unknown Lazy integrations: ${unknownIntegrations.sorted()}; expected one of ${knownIntegrations.sorted()}"
-}
-val selectedIntegrations = buildSet<String> {
-    val pending = ArrayDeque(requestedIntegrations.sorted())
-    while (pending.isNotEmpty()) {
-        val integrationId = pending.removeFirst()
-        if (add(integrationId)) {
-            integrationCatalogRecords.getValue(integrationId).dependencies.sorted().forEach(pending::addLast)
-        }
-    }
-}
+val selectedIntegrations = integrations.integrationClosure(requestedIntegrations)
 val runsServerIntegrations = gradle.startParameter.taskNames.any { taskName -> taskName.endsWith("runServerIntegrations") }
 if (requestedIntegrationProperty != null && runsServerIntegrations) {
-    val clientOnlySelections = selectedIntegrations.filter { integrationCatalogRecords.getValue(it).side == "CLIENT" }
+    val clientOnlySelections = selectedIntegrations.filter { integrations.getValue(it).descriptor.side == IntegrationSide.CLIENT }
     require(clientOnlySelections.isEmpty()) {
         "Client-only Lazy integrations cannot be selected for runServerIntegrations: ${clientOnlySelections.sorted()}"
     }
@@ -242,7 +169,7 @@ dependencies {
     localRuntime(libs.guideme.api)
     testRuntimeOnly(libs.guideme.api)
     selectedIntegrations.sorted().forEach { integrationId ->
-        val integrationProject = integrationProjectsById.getValue(integrationId)
+        val (integrationProject, descriptor) = integrations.getValue(integrationId)
         val runtimeDependency =
             project(
                 mapOf(
@@ -251,7 +178,7 @@ dependencies {
                 ),
             )
         clientIntegrationsRuntime(runtimeDependency)
-        if (integrationCatalogRecords.getValue(integrationId).side != "CLIENT") {
+        if (descriptor.side != IntegrationSide.CLIENT) {
             serverIntegrationsRuntime(runtimeDependency)
         }
     }
@@ -292,8 +219,7 @@ val generateModMetadata by tasks.registering(ProcessResources::class) {
                         require(versionProperties.size == 1) {
                             "Conflicting version properties for '$dependencyModId': $versionProperties"
                         }
-                        val sides = declarations.map(IntegrationMetadataRecord::side).distinct()
-                        val side = if (sides == listOf("CLIENT")) "CLIENT" else "BOTH"
+                        val side = if (declarations.all { it.side == IntegrationSide.CLIENT }) IntegrationSide.CLIENT else IntegrationSide.BOTH
                         val owners = declarations.map(IntegrationMetadataRecord::integrationId).distinct().sorted()
                         """
                         [[dependencies.$modId]]

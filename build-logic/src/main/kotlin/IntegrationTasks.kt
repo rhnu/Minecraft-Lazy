@@ -33,7 +33,7 @@ public abstract class GenerateIntegrationDescriptor : DefaultTask() {
     public abstract val mixinConfigs: ListProperty<String>
 
     @get:Input
-    public abstract val dataGen: Property<Boolean>
+    public abstract val dataGen: Property<String>
 
     @get:OutputFile
     public abstract val outputFile: RegularFileProperty
@@ -50,7 +50,7 @@ public abstract class GenerateIntegrationDescriptor : DefaultTask() {
                 appendLine("  \"optionalMods\": ${optionalMods.get().toJsonArray()},")
                 appendLine("  \"dependencies\": ${integrationDependencies.get().toJsonArray()},")
                 appendLine("  \"mixinConfigs\": ${mixinConfigs.get().toJsonArray()},")
-                appendLine("  \"dataGen\": ${dataGen.get()}")
+                appendLine("  \"dataGen\": \"${dataGen.get()}\"")
                 appendLine("}")
             }
         val output = outputFile.get().asFile.toPath()
