@@ -37,6 +37,7 @@ public abstract class IoManagedBlockEntity(
 
     public fun updateIoConfiguration(configuration: IoConfiguration) {
         if (ioConfiguration == configuration) return
+        if (ioConfiguration.networkTarget != configuration.networkTarget) ioNetworkPaused = false
         ioConfiguration = configuration
         setChanged()
         invalidateCapabilities()
@@ -68,7 +69,7 @@ public abstract class IoManagedBlockEntity(
             } else {
                 IoConfiguration.DEFAULT
             }
-        ioNetworkPaused = ioConfiguration.mode == IoMode.NETWORK && tag.getBoolean(IO_NETWORK_PAUSED_TAG)
+        ioNetworkPaused = ioConfiguration.networkTarget != null && tag.getBoolean(IO_NETWORK_PAUSED_TAG)
         ioController.resetBackoff()
         invalidateCapabilities()
     }
@@ -164,6 +165,7 @@ public class IoController(
     override fun setNetworkTarget(target: NetworkTargetRef): Boolean {
         if (adapter?.supportsNetworkTarget(target) != true) return false
         update(configuration.copy(mode = IoMode.NETWORK, networkTarget = target.deepCopy()))
+        blockEntity.updateIoNetworkPaused(false)
         return true
     }
 
@@ -286,7 +288,6 @@ public class IoController(
 
     private fun update(configuration: IoConfiguration) {
         blockEntity.updateIoConfiguration(configuration)
-        blockEntity.updateIoNetworkPaused(false)
         retryTicks = 0
     }
 

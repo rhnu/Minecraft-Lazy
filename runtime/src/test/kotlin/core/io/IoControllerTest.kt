@@ -1,6 +1,8 @@
 package rhx.lazy.core.io
 
 import net.minecraft.core.BlockPos
+import net.minecraft.core.RegistryAccess
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -93,6 +95,54 @@ class IoControllerTest {
         assertTrue(source.ioController.setNetworkTarget(target))
         source.onServerTick()
         assertFalse(source.ioController.networkPaused)
+    }
+
+    @Test
+    fun `ordinary settings and a repeated card do not resume an uncertain transfer`() {
+        val provider = RecordingProvider("unknown_settings")
+        NetworkOutputProviders.register(provider)
+        val source = newSource()
+        val io = source.ioController
+        assertTrue(io.setNetworkTarget(provider.target("destination")))
+        provider.result = TransferResult.OutcomeUnknown
+        source.onServerTick()
+        val attempts = provider.attempts
+
+        io.setMode(IoMode.NETWORK)
+        assertTrue(io.applyConfiguration(io.configuration.deepCopy()))
+        io.setMode(IoMode.FACE)
+        io.cycleSide(RelativeSide.TOP)
+        io.toggleAutoEject()
+        io.setMode(IoMode.NETWORK)
+        source.onServerTick()
+
+        assertTrue(io.networkPaused)
+        assertEquals(attempts, provider.attempts)
+
+        io.resumeNetwork()
+        provider.result = TransferResult.Accepted(0)
+        source.onServerTick()
+        assertTrue(provider.attempts > attempts)
+    }
+
+    @Test
+    fun `a suspended target stays suspended when saved in passive mode`() {
+        val provider = RecordingProvider("unknown_saved")
+        NetworkOutputProviders.register(provider)
+        val source = newSource()
+        val target = provider.target("saved_destination")
+        assertTrue(source.ioController.setNetworkTarget(target))
+        provider.result = TransferResult.OutcomeUnknown
+        source.onServerTick()
+        source.ioController.setMode(IoMode.PASSIVE)
+
+        val registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)
+        val restored = newSource()
+        restored.loadWithComponents(source.saveWithFullMetadata(registries), registries)
+        restored.ioController.setMode(IoMode.NETWORK)
+
+        assertEquals(target, restored.ioController.target)
+        assertTrue(restored.ioController.networkPaused)
     }
 
     @Test
