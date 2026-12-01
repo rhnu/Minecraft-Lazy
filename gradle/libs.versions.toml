@@ -5,30 +5,31 @@ ktlint-plugin = "14.2.0"
 ktlint = "1.5.0"
 moddev = "2.0.142"
 
-kotlin-for-forge = "5.12.0"
-ldlib2 = "2.2.34"
-curios = "9.5.1+1.21.1"
-jade = "15.10.5+neoforge"
-jei = "19.39.0.369"
-kubejs = "2101.7.2-build.368"
+kotlin-for-forge = "5.13.0"
+ldlib2 = "2.2.48"
+curios = "9.6.1+1.21.1"
+jade = "15.10.6+neoforge"
+jei = "19.64.0.455"
+kubejs = "2101.7.2-build.381"
 silent-gear = "4.2.1.1"
 silent-lib = "10.6.0"
-beyond-dimensions = "0.7.26-1.21.1-neoforge"
-ae2 = "19.2.17"
-guideme = "21.1.1"
+beyond-dimensions-file = "9713530" # 0.8.11
+compixel = "0.2.0"
+ae2 = "19.2.20"
+guideme = "21.1.22"
 mekanism = "1.21.1-10.7.19.85"
 glodium = "1.21-2.2-neoforge"
 cucumber = "8.0.16"
-mystical-agriculture = "8.0.27"
-mystical-agradditions = "8.0.14"
-applied-flux-file = "8204513"
+mystical-agriculture = "8.0.29"
+mystical-agradditions = "8.0.15"
+applied-flux-file = "9288549" # 1.21-2.1.7-neoforge
 applied-mekanistics = "1.6.3"
-apotheosis = "1.21.1-8.7.0"
-baubley-heart-canisters = "1.21.1-1.4.1"
-apothic-attributes = "1.21.1-2.10.0"
-placebo = "1.21.1-9.9.2"
-tacz = "1.1.8-hotfix-r6"
-tacz-file = "wPvGWIj9"
+apotheosis = "1.21.1-8.9.0"
+baubley-heart-canisters-file = "9558741" # 1.21.1-1.6.0
+apothic-attributes = "1.21.1-2.11.0"
+placebo = "1.21.1-9.9.4"
+tacz = "1.1.8-hotfix-r7"
+tacz-file = "62q6mB5Q"
 
 [libraries]
 kotlinforforge = { module = "thedarkcolour:kotlinforforge-neoforge", version.ref = "kotlin-for-forge" }
@@ -40,7 +41,8 @@ jei = { module = "mezz.jei:jei-1.21.1-neoforge", version.ref = "jei" }
 kubejs = { module = "dev.latvian.mods:kubejs-neoforge", version.ref = "kubejs" }
 silent-gear = { module = "maven.modrinth:silent-gear", version.ref = "silent-gear" }
 silent-lib = { module = "maven.modrinth:silent-lib", version.ref = "silent-lib" }
-beyond-dimensions = { module = "maven.modrinth:beyonddimensions", version.ref = "beyond-dimensions" }
+beyond-dimensions = { module = "curse.maven:beyond-dimensions-1222890", version.ref = "beyond-dimensions-file" }
+compixel = { module = "dev.compixel:compixel-neoforge-1.21.1", version.ref = "compixel" }
 ae2-api = { module = "org.appliedenergistics:appliedenergistics2", version.ref = "ae2" }
 guideme-api = { module = "org.appliedenergistics:guideme", version.ref = "guideme" }
 mekanism = { module = "mekanism:Mekanism", version.ref = "mekanism" }
@@ -51,7 +53,7 @@ mystical-agradditions = { module = "maven.modrinth:mystical-agradditions", versi
 applied-flux = { module = "curse.maven:applied-flux-965012", version.ref = "applied-flux-file" }
 applied-mekanistics = { module = "maven.modrinth:applied-mekanistics", version.ref = "applied-mekanistics" }
 apotheosis = { module = "dev.shadowsoffire:Apotheosis", version.ref = "apotheosis" }
-baubley-heart-canisters = { module = "maven.modrinth:baubley-heart-canisters", version.ref = "baubley-heart-canisters" }
+baubley-heart-canisters = { module = "curse.maven:baubley-heart-canisters-282947", version.ref = "baubley-heart-canisters-file" }
 apothic-attributes = { module = "dev.shadowsoffire:ApothicAttributes", version.ref = "apothic-attributes" }
 placebo = { module = "dev.shadowsoffire:Placebo", version.ref = "placebo" }
 tacz = { module = "maven.modrinth:tacz-1.21.1", version.ref = "tacz-file" }

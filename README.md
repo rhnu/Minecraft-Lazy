@@ -6,11 +6,13 @@ Lazy 是面向 Minecraft 1.21.1 NeoForge 的 Kotlin 懒狗工具箱。仓库采�
 
 - Java 21
 - Minecraft 1.21.1
-- NeoForge 21.1.242
+- NeoForge 21.1.268
 - ModDevGradle 2.0.142
 - Kotlin 2.4.0
 - KSP2 2.3.11
-- KotlinForForge 5.12.0
+- KotlinForForge 5.13.0
+
+玩家的 NeoForge 兼容范围见 [gradle.properties](gradle.properties) 中的 `neo_version_range`。安装可选模组时也需满足该模组声明的最低 NeoForge 版本。
 
 ## 项目布局
 

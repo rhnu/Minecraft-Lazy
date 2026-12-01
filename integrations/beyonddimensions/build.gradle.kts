@@ -11,4 +11,5 @@ lazyIntegration {
 dependencies {
     compileOnly(libs.beyond.dimensions)
     add("integrationRuntime", libs.beyond.dimensions)
+    add("integrationRuntime", libs.compixel)
 }

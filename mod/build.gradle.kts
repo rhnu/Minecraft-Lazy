@@ -263,7 +263,7 @@ val generateModMetadata by tasks.registering(ProcessResources::class) {
             val baseProperties =
                 listOf(
                     "minecraft_version_range",
-                    "neo_version",
+                    "neo_version_range",
                     "loader_version_range",
                     "mod_id",
                     "mod_name",

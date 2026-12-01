@@ -25,6 +25,7 @@ internal fun Project.configureLazyRepositories() {
         maven("https://jitpack.io") { content { includeGroup("com.github.rtyley") } }
         maven("https://maven.theillusivec4.top/") { content { includeGroup("top.theillusivec4.curios") } }
         maven("https://www.cursemaven.com") { content { includeGroup("curse.maven") } }
+        maven("https://maven.wintercogs.com/releases") { content { includeGroup("dev.compixel") } }
         maven("https://modmaven.dev") { content { includeGroup("mekanism") } }
         maven("https://maven.shadowsoffire.dev/releases") { content { includeGroup("dev.shadowsoffire") } }
     }
