@@ -5,10 +5,18 @@ import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.InteractionHand
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.enchantment.Enchantment
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents
 import net.minecraft.world.item.enchantment.EnchantmentHelper
+import net.minecraft.world.item.enchantment.EnchantmentTarget
+import net.minecraft.world.item.enchantment.TargetedConditionalEffect
+import net.minecraft.world.item.enchantment.effects.EnchantmentEntityEffect
+import net.minecraft.world.item.enchantment.effects.Ignite
 import net.minecraft.world.level.storage.loot.LootParams
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams
@@ -32,15 +40,15 @@ internal object SimulationLootRoller {
         output: (ItemStack) -> Unit,
     ) {
         val player = FakePlayerFactory.getMinecraft(level)
-        if (!weapon.isEmpty) player.setItemInHand(InteractionHand.MAIN_HAND, weapon.copy())
-        entity.tickCount = PLAYER_KILL_TIME
-        entity.setLastHurtByPlayer(player)
-        val damageSource = level.damageSources().playerAttack(player)
+        val previousWeapon = player.mainHandItem
         val captured = mutableListOf<ItemEntity>()
-        entity.captureDrops(captured)
         try {
-            // The generic "this weapon just hit it" pipeline, so fire aspect cooks drops without a case of its own.
-            if (!weapon.isEmpty) EnchantmentHelper.doPostAttackEffects(level, entity, damageSource)
+            player.setItemInHand(InteractionHand.MAIN_HAND, weapon.copy())
+            entity.tickCount = PLAYER_KILL_TIME
+            entity.setLastHurtByPlayer(player)
+            val damageSource = level.damageSources().playerAttack(player)
+            entity.captureDrops(captured)
+            applyWeaponIgnitions(level, player, entity, damageSource)
             val params =
                 LootParams
                     .Builder(level)
@@ -65,11 +73,32 @@ internal object SimulationLootRoller {
             SimulationLivingDropsHandlers.dispatch(entity, damageSource, captured)
         } finally {
             entity.captureDrops(null)
-            // The fake player is shared for the whole level, so it never keeps the weapon past this roll.
-            if (!weapon.isEmpty) player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY)
+            player.setItemInHand(InteractionHand.MAIN_HAND, previousWeapon)
         }
         captured.map(ItemEntity::getItem).filterNot(ItemStack::isEmpty).forEach(output)
     }
 
+    private fun applyWeaponIgnitions(
+        level: ServerLevel,
+        player: LivingEntity,
+        victim: LivingEntity,
+        damageSource: DamageSource,
+    ) {
+        EnchantmentHelper.runIterationOnItem(player.mainHandItem, EquipmentSlot.MAINHAND, player) { enchantment, rank, item ->
+            val effects = enchantment.value().getEffects(EnchantmentEffectComponents.POST_ATTACK)
+            for (effect in effects) {
+                if (isSimulatedWeaponIgnition(effect)) {
+                    Enchantment.doPostAttack(effect, level, rank, item, victim, damageSource)
+                }
+            }
+        }
+    }
+
     private const val PLAYER_KILL_TIME = 100
 }
+
+/** Ignition affects cooked drops through the temporary victim without invoking world effects. */
+internal fun isSimulatedWeaponIgnition(effect: TargetedConditionalEffect<EnchantmentEntityEffect>): Boolean =
+    effect.enchanted() == EnchantmentTarget.ATTACKER &&
+        effect.affected() == EnchantmentTarget.VICTIM &&
+        effect.effect() is Ignite

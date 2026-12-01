@@ -1,7 +1,16 @@
 package rhx.lazy.feature.simulation
 
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.enchantment.EnchantmentTarget.ATTACKER
+import net.minecraft.world.item.enchantment.EnchantmentTarget.VICTIM
+import net.minecraft.world.item.enchantment.LevelBasedValue
+import net.minecraft.world.item.enchantment.TargetedConditionalEffect
+import net.minecraft.world.item.enchantment.effects.EnchantmentEntityEffect
+import net.minecraft.world.item.enchantment.effects.Ignite
+import net.minecraft.world.item.enchantment.effects.RunFunction
+import java.util.Optional
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,6 +62,26 @@ class SimulationToolModulesTest {
     @Test
     fun `an empty stack is never claimed`() {
         assertFalse(SimulationToolModules.claims(ItemStack.EMPTY))
+    }
+
+    @Test
+    fun `weapon ignition can affect the simulated victim only`() {
+        val ignite: EnchantmentEntityEffect = Ignite(LevelBasedValue.constant(1f))
+        val igniteVictim = TargetedConditionalEffect(ATTACKER, VICTIM, ignite, Optional.empty())
+        val igniteAttacker = TargetedConditionalEffect(ATTACKER, ATTACKER, igniteVictim.effect(), Optional.empty())
+        val retaliate = TargetedConditionalEffect(VICTIM, VICTIM, igniteVictim.effect(), Optional.empty())
+        val worldEffect =
+            TargetedConditionalEffect<EnchantmentEntityEffect>(
+                ATTACKER,
+                VICTIM,
+                RunFunction(ResourceLocation.withDefaultNamespace("test")),
+                Optional.empty(),
+            )
+
+        assertTrue(isSimulatedWeaponIgnition(igniteVictim))
+        assertFalse(isSimulatedWeaponIgnition(igniteAttacker))
+        assertFalse(isSimulatedWeaponIgnition(retaliate))
+        assertFalse(isSimulatedWeaponIgnition(worldEffect))
     }
 
     @Test
