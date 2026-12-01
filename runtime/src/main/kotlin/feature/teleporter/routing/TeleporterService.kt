@@ -132,7 +132,6 @@ internal object TeleporterService {
         val overworld = player.server.overworld()
         val requested = SavedLocation(Level.OVERWORLD, overworld.sharedSpawnPos, player.yRot, player.xRot)
         return TeleporterDestinationResolver(TeleporterConfigs.settings.safeSearchRadius.get()).resolve(overworld, requested)
-            ?: ResolvedDestination(requested, Vec3.atBottomCenterOf(requested.pos))
     }
 
     private fun resolveSpaceLanding(

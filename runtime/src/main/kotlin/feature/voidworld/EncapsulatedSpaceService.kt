@@ -173,38 +173,14 @@ internal object EncapsulatedSpaceService {
             player.server.getLevel(VoidWorldKeys.voidLevel)
                 ?: return EncapsulatedSpaceResult.Failure(DIMENSION_MISSING)
 
-        val occupants = level.players().filter { occupant -> space.entityBounds.intersects(occupant.boundingBox) }
-        val hubLanding = PlayerLandingResolver.find(level, VoidHubPlatform.standingPos)
-        if (occupants.isNotEmpty() && hubLanding == null) {
-            return EncapsulatedSpaceResult.Failure(HUB_UNSAFE)
-        }
-
-        state.put(space.copy(status = EncapsulatedSpaceStatus.DELETING))
         return try {
-            if (hubLanding != null) {
-                occupants.forEach { occupant ->
-                    occupant.teleportTo(
-                        level,
-                        hubLanding.x,
-                        hubLanding.y,
-                        hubLanding.z,
-                        occupant.yRot,
-                        occupant.xRot,
-                    )
-                }
+            if (completeDeletion(level, state, space)) {
+                EncapsulatedSpaceResult.Success()
+            } else {
+                EncapsulatedSpaceResult.Failure(HUB_UNSAFE)
             }
-            withLoadedChunks(level, space) {
-                level
-                    .getEntities(null, space.entityBounds) { entity -> entity !is Player }
-                    .forEach { entity -> entity.discard() }
-                clear(level, space)
-            }
-            EncapsulatedSpaceChunkLoading.unforce(level, space)
-            state.remove(space.id)
-            EncapsulatedSpaceResult.Success()
         } catch (exception: RuntimeException) {
             LazyRuntime.logger.error("Failed to delete encapsulated space {}", space.id, exception)
-            state.put(space.copy(status = EncapsulatedSpaceStatus.ACTIVE))
             EncapsulatedSpaceResult.Failure(DELETE_FAILED)
         }
     }
@@ -228,20 +204,53 @@ internal object EncapsulatedSpaceService {
                         }
                 }
                 EncapsulatedSpaceStatus.DELETING -> {
-                    runCatching {
-                        withLoadedChunks(level, space) {
-                            level
-                                .getEntities(null, space.entityBounds) { entity -> entity !is Player }
-                                .forEach { entity -> entity.discard() }
-                            clear(level, space)
+                    try {
+                        if (!completeDeletion(level, state, space)) {
+                            LazyRuntime.logger.warn("Could not evacuate encapsulated space {} to resume deletion", space.id)
                         }
-                    }.onSuccess {
-                        EncapsulatedSpaceChunkLoading.unforce(level, space)
-                        state.remove(space.id)
-                    }.onFailure { error -> LazyRuntime.logger.error("Failed to resume space deletion {}", space.id, error) }
+                    } catch (exception: RuntimeException) {
+                        LazyRuntime.logger.error("Failed to resume space deletion {}", space.id, exception)
+                    }
                 }
             }
         }
+    }
+
+    private fun completeDeletion(
+        level: ServerLevel,
+        state: EncapsulatedSpaceState,
+        space: EncapsulatedSpace,
+    ): Boolean {
+        val bounds = space.entityBounds
+        val occupants = level.players().filter { bounds.intersects(it.boundingBox) }
+        if (occupants.isNotEmpty()) {
+            val landing = PlayerLandingResolver.find(level, VoidHubPlatform.standingPos) ?: return false
+            occupants.forEach { player ->
+                player.teleportTo(level, landing.x, landing.y, landing.z, emptySet(), player.yRot, player.xRot)
+            }
+            if (level.players().any { bounds.intersects(it.boundingBox) }) return false
+        }
+
+        if (space.status == EncapsulatedSpaceStatus.ACTIVE) state.put(space.copy(status = EncapsulatedSpaceStatus.DELETING))
+        withLoadedChunks(level, space) {
+            discardNonPlayers(level, space)
+            try {
+                clear(level, space)
+            } finally {
+                // Block removal callbacks can spawn item entities even when the blocks are set directly to air.
+                discardNonPlayers(level, space)
+            }
+        }
+        EncapsulatedSpaceChunkLoading.unforce(level, space)
+        state.remove(space.id)
+        return true
+    }
+
+    private fun discardNonPlayers(
+        level: ServerLevel,
+        space: EncapsulatedSpace,
+    ) {
+        level.getEntities(null, space.entityBounds) { entity -> entity !is Player }.forEach { entity -> entity.discard() }
     }
 
     fun canManage(
@@ -342,7 +351,13 @@ internal object EncapsulatedSpaceService {
         space: EncapsulatedSpace,
     ) {
         val air = Blocks.AIR.defaultBlockState()
-        forEachBlock(space) { pos -> level.setBlock(pos, air, Block.UPDATE_ALL) }
+        forEachBlock(space) { pos ->
+            // Keep removal callbacks for block entities, but avoid propagating shape changes as block breaks.
+            if (!level.getBlockState(pos).isAir) {
+                level.setBlock(pos, air, Block.UPDATE_CLIENTS or Block.UPDATE_KNOWN_SHAPE)
+                check(level.getBlockState(pos).isAir) { "Could not clear encapsulated space ${space.id} at $pos" }
+            }
+        }
     }
 
     private fun forEachBlock(
@@ -415,14 +430,16 @@ internal object EncapsulatedSpaceService {
             ChunkPos
                 .rangeClosed(ChunkPos(space.outerMin), ChunkPos(space.outerMax))
                 .toList()
-        chunks.forEach { chunk ->
-            level.chunkSource.addRegionTicket(TicketType.PORTAL, chunk, REGION_TICKET_LEVEL, ticketKey)
-            level.getChunk(chunk.x, chunk.z)
-        }
+        val ticketed = mutableListOf<ChunkPos>()
         return try {
+            chunks.forEach { chunk ->
+                level.chunkSource.addRegionTicket(TicketType.PORTAL, chunk, REGION_TICKET_LEVEL, ticketKey)
+                ticketed += chunk
+                level.getChunk(chunk.x, chunk.z)
+            }
             action()
         } finally {
-            chunks.forEach { chunk ->
+            ticketed.forEach { chunk ->
                 level.chunkSource.removeRegionTicket(TicketType.PORTAL, chunk, REGION_TICKET_LEVEL, ticketKey)
             }
         }
