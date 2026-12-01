@@ -12,6 +12,7 @@ internal fun Project.configureLazyRepositories() {
         maven("https://maven.blamejared.com") {
             content {
                 includeGroup("mezz.jei")
+                includeGroup("net.mezzdev.config")
                 includeGroup("vazkii.patchouli")
             }
         }
